@@ -70,7 +70,7 @@ final class TenantLifecycleManagerTest extends TestCase
         $branch = $this->manager->createBranch($this->operator, (int) $tenant->id, 'Main Campus', 'MAIN');
 
         $this->manager->addMember($this->operator, (int) $tenant->id, (int) $member->id);
-        \\DB::table('user_tenants')
+        \DB::table('user_tenants')
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $member->id)
             ->update(['status' => 'suspended']);
@@ -151,7 +151,7 @@ final class TenantLifecycleManagerTest extends TestCase
         }
     }
 
-    public function test_unverified_or_non_operator_users_cannot_manage_tenants(): void
+    public function test_unverified_users_cannot_manage_tenants(): void
     {
         $unverified = User::factory()->create(['email_verified_at' => null]);
         $ordinaryUser = User::factory()->create(['email_verified_at' => now()]);
