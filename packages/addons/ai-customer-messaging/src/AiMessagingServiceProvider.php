@@ -1,0 +1,54 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Universal\AiMessaging;
+
+use Illuminate\Support\ServiceProvider;
+use Universal\AiMessaging\Adapters\InstagramAdapter;
+use Universal\AiMessaging\Adapters\MessengerAdapter;
+use Universal\AiMessaging\Adapters\TelegramAdapter;
+use Universal\AiMessaging\Adapters\WebsiteChatAdapter;
+use Universal\AiMessaging\Adapters\WhatsAppCloudAdapter;
+use Universal\AiMessaging\Contracts\AiResponder;
+use Universal\AiMessaging\Contracts\ChannelAdapterRegistry;
+use Universal\AiMessaging\Contracts\ProductCatalog;
+use Universal\AiMessaging\Console\DispatchDueFollowUps;
+use Universal\AiMessaging\Services\ConfiguredChannelAdapterRegistry;
+use Universal\AiMessaging\Services\CustomerMessageOrchestrator;
+use Universal\AiMessaging\Services\FollowUpDispatcher;
+use Universal\AiMessaging\Services\OpenAiCompatibleResponder;
+use Universal\AiMessaging\Services\TenantProductCatalog;
+
+final class AiMessagingServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/../config/ai-messaging.php', 'ai-messaging');
+        $this->app->singleton(AiResponder::class, OpenAiCompatibleResponder::class);
+        $this->app->singleton(ProductCatalog::class, TenantProductCatalog::class);
+        $this->app->singleton(ChannelAdapterRegistry::class, ConfiguredChannelAdapterRegistry::class);
+        $this->app->singleton(CustomerMessageOrchestrator::class);
+        $this->app->singleton(FollowUpDispatcher::class);
+    }
+
+    public function boot(): void
+    {
+        $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->publishes([__DIR__.'/../config/ai-messaging.php' => config_path('ai-messaging.php')], 'ai-messaging-config');
+        $this->app['config']->set('ai-messaging.channel_adapters', array_merge(
+            (array) config('ai-messaging.channel_adapters', []),
+            [
+                'messenger' => MessengerAdapter::class,
+                'instagram' => InstagramAdapter::class,
+                'whatsapp' => WhatsAppCloudAdapter::class,
+                'telegram' => TelegramAdapter::class,
+                'website' => WebsiteChatAdapter::class,
+            ],
+        ));
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([DispatchDueFollowUps::class]);
+        }
+    }
+}
