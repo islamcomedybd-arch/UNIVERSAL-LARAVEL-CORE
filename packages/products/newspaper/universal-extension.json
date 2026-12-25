@@ -1,0 +1,23 @@
+{
+  "manifest_version": 1,
+  "id": "universal.newspaper",
+  "name": "Universal Newspaper",
+  "description": "A multi-tenant editorial and digital newspaper publishing product.",
+  "vendor": "Universal",
+  "type": "product",
+  "version": "0.1.0",
+  "core": "^0.1.0",
+  "dependencies": {},
+  "migrations": ["database/migrations/2026_12_25_000001_create_newspaper_editorial_tables.php"],
+  "permissions": [
+    "newspaper.articles.create",
+    "newspaper.articles.edit",
+    "newspaper.articles.submit",
+    "newspaper.articles.review",
+    "newspaper.articles.publish",
+    "newspaper.articles.archive",
+    "newspaper.sections.manage",
+    "newspaper.tags.manage",
+    "newspaper.editorial.view"
+  ]
+}
