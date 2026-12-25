@@ -24,7 +24,7 @@ final class ExtensionManifestValidatorTest extends TestCase
 
     public function test_newspaper_product_manifest_is_valid_and_has_no_product_dependencies(): void
     {
-        $manifestPath = base_path('packages/products/newspaper/universal-extension.json');
+        $manifestPath = dirname(__DIR__, 2).'/packages/products/newspaper/universal-extension.json';
         self::assertFileExists($manifestPath);
 
         $data = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
@@ -35,7 +35,7 @@ final class ExtensionManifestValidatorTest extends TestCase
         self::assertSame([], $manifest->dependencies);
         self::assertContains('newspaper.articles.publish', $manifest->permissions);
         foreach ($manifest->migrations as $migration) {
-            self::assertFileExists(base_path('packages/products/newspaper/'.$migration));
+            self::assertFileExists(dirname(__DIR__, 2).'/packages/products/newspaper/'.$migration);
         }
     }
 
