@@ -17,7 +17,14 @@ final class Tag extends Model
 
     public function articles(): BelongsToMany
     {
+        $tenantId = app(TenantContext::class)->tenantId();
+
+        if ($tenantId === null) {
+            throw new LogicException('A tenant context is required to access newspaper article tags.');
+        }
+
         return $this->belongsToMany(Article::class, 'newspaper_article_tag', 'tag_id', 'article_id')
-            ->withPivot('tenant_id');
+            ->withPivot('tenant_id')
+            ->withPivotValue('tenant_id', $tenantId);
     }
 }
