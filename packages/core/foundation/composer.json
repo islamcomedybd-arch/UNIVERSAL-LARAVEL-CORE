@@ -9,7 +9,8 @@
         "illuminate/contracts": "^13.0",
         "illuminate/database": "^13.0",
         "illuminate/http": "^13.0",
-        "illuminate/routing": "^13.0"
+        "illuminate/routing": "^13.0",
+        "composer/semver": "^3.4"
     },
     "autoload": {
         "psr-4": {
