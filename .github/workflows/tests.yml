@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   tests:
-    name: PHP ${{ matrix.php }} / Laravel 13
+    name: PHP \${{ matrix.php }} / Laravel 13
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -20,12 +20,14 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
         with:
-          php-version: ${{ matrix.php }}
+          php-version: \${{ matrix.php }}
           extensions: ctype, curl, dom, fileinfo, filter, hash, mbstring, openssl, pdo, pdo_sqlite, session, tokenizer, xml
           coverage: none
           tools: composer:v2
