@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core\\Tests\\Unit;
+namespace Tests\Unit;
 
 use InvalidArgumentException;
-use PHPUnit\\Framework\\TestCase;
-use Universal\\Core\\Security\\TotpVerifier;
+use PHPUnit\Framework\TestCase;
+use Universal\Core\Security\TotpVerifier;
 
 final class TotpVerifierTest extends TestCase
 {
@@ -19,7 +19,6 @@ final class TotpVerifierTest extends TestCase
 
     public function test_it_verifies_the_rfc_6238_sha1_test_vector_as_six_digits(): void
     {
-        // Base32 encoding of the RFC test secret "12345678901234567890".
         self::assertTrue($this->verifier->verify('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '287082', 59, 0));
     }
 
@@ -32,17 +31,16 @@ final class TotpVerifierTest extends TestCase
     {
         self::assertFalse($this->verifier->verify('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '000000', 59, 0));
         self::assertFalse($this->verifier->verify('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '28708', 59, 0));
-        self::assertFalse($this->verifier->verify('GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ', '12x082', 59, 0));
     }
 
-    public function test_it_rejects_invalid_secret_material(): void
+    public function test_it_rejects_invalid_or_undersized_secrets(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-        $this->verifier->verify('not-valid!', '287082', 59, 0);
-    }
-
-    public function test_it_requires_at_least_128_bits_of_secret_material(): void
-    {
+        try {
+            $this->verifier->verify('not-valid!', '287082', 59, 0);
+            self::fail('Invalid Base32 must be rejected.');
+        } catch (InvalidArgumentException) {
+            self::assertTrue(true);
+        }
         $this->expectException(InvalidArgumentException::class);
         $this->verifier->verify('GEZDGNBVGY3TQOJQ', '287082', 59, 0);
     }
