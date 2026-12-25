@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core\\Support;
+namespace Universal\Core\Support;
 
 final class PlatformIdentity
 {
