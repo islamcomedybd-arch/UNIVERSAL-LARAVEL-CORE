@@ -40,6 +40,7 @@ return new class extends Migration
             $table->timestamp('last_message_at')->nullable()->index();
             $table->timestamp('last_customer_message_at')->nullable();
             $table->timestamp('last_ai_reply_at')->nullable();
+            $table->timestamp('ai_processing_until')->nullable()->index();
             $table->json('context')->nullable();
             $table->timestamps();
             $table->unique(['id', 'tenant_id'], 'ai_msg_conversations_id_tenant_unique');
