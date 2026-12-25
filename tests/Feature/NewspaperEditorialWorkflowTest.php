@@ -1,0 +1,203 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+use LogicException;
+use Tests\TestCase;
+use Universal\Core\Tenancy\TenantContext;
+use Universal\Newspaper\Editorial\EditorialWorkflowManager;
+
+final class NewspaperEditorialWorkflowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private int $tenantId;
+
+    private int $authorId = 1101;
+
+    private int $editorId = 1102;
+
+    private int $articleId;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->tenantId = DB::table('tenants')->insertGetId([
+            'name' => 'Newsroom',
+            'slug' => 'newsroom',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        foreach ([$this->authorId, $this->editorId] as $userId) {
+            DB::table('user_tenants')->insert([
+                'tenant_id' => $this->tenantId,
+                'user_id' => $userId,
+                'status' => 'active',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $this->grant($this->authorId, 'newspaper.articles.submit');
+        $this->grant($this->editorId, 'newspaper.articles.review');
+        $this->grant($this->editorId, 'newspaper.articles.publish');
+        $this->grant($this->editorId, 'newspaper.articles.archive');
+
+        $migration = require dirname(__DIR__, 2).'/packages/products/newspaper/database/migrations/2026_12_25_000001_create_newspaper_editorial_tables.php';
+        $migration->up();
+
+        $sectionId = DB::table('newspaper_sections')->insertGetId([
+            'tenant_id' => $this->tenantId,
+            'name' => 'National',
+            'slug' => 'national',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->articleId = DB::table('newspaper_articles')->insertGetId([
+            'tenant_id' => $this->tenantId,
+            'section_id' => $sectionId,
+            'author_id' => $this->authorId,
+            'title' => 'Test headline',
+            'slug' => 'test-headline',
+            'body' => 'A sufficiently long test article body.',
+            'status' => 'draft',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_article_must_follow_author_review_schedule_publish_and_archive_flow(): void
+    {
+        $workflow = app(EditorialWorkflowManager::class);
+
+        $this->asUser($this->authorId);
+        $workflow->submit($this->user($this->authorId), $this->articleId);
+        self::assertDatabaseHas('newspaper_articles', ['id' => $this->articleId, 'status' => 'submitted']);
+
+        $this->asUser($this->editorId);
+        try {
+            $workflow->review($this->user($this->editorId), $this->articleId, 'approved');
+        } catch (\Throwable $exception) {
+            self::fail('A different authorized editor should be able to approve the article: '.$exception->getMessage());
+        }
+        self::assertDatabaseHas('newspaper_articles', [
+            'id' => $this->articleId,
+            'status' => 'approved',
+            'editor_id' => $this->editorId,
+        ]);
+
+        $publishAt = now()->addHour();
+        $workflow->schedule($this->user($this->editorId), $this->articleId, $publishAt);
+        self::assertDatabaseHas('newspaper_articles', ['id' => $this->articleId, 'status' => 'scheduled']);
+
+        try {
+            $workflow->publish($this->user($this->editorId), $this->articleId);
+            self::fail('A scheduled article must not publish before its scheduled time.');
+        } catch (LogicException) {
+            self::assertDatabaseHas('newspaper_articles', ['id' => $this->articleId, 'status' => 'scheduled']);
+        }
+
+        Carbon::setTestNow($publishAt);
+        $workflow->publish($this->user($this->editorId), $this->articleId);
+        self::assertDatabaseHas('newspaper_articles', ['id' => $this->articleId, 'status' => 'published']);
+        $workflow->archive($this->user($this->editorId), $this->articleId);
+        self::assertDatabaseHas('newspaper_articles', ['id' => $this->articleId, 'status' => 'archived']);
+        Carbon::setTestNow();
+    }
+
+    public function test_author_cannot_review_or_approve_their_own_article(): void
+    {
+        $workflow = app(EditorialWorkflowManager::class);
+        $this->asUser($this->authorId);
+        $workflow->submit($this->user($this->authorId), $this->articleId);
+
+        $this->expectException(AuthorizationException::class);
+        $workflow->review($this->user($this->authorId), $this->articleId, 'approved');
+    }
+
+    public function test_invalid_review_decisions_and_cross_tenant_article_ids_are_rejected(): void
+    {
+        $workflow = app(EditorialWorkflowManager::class);
+        $this->asUser($this->editorId);
+
+        try {
+            $workflow->review($this->user($this->editorId), $this->articleId, 'published');
+            self::fail('Invalid review decisions must be rejected.');
+        } catch (InvalidArgumentException) {
+            self::assertDatabaseHas('newspaper_articles', ['id' => $this->articleId, 'status' => 'draft']);
+        }
+
+        $this->expectException(InvalidArgumentException::class);
+        $workflow->publish($this->user($this->editorId), $this->articleId + 9999);
+    }
+
+    public function test_actor_without_editorial_permission_cannot_submit(): void
+    {
+        $workflow = app(EditorialWorkflowManager::class);
+        $this->asUser($this->editorId);
+
+        $this->expectException(AuthorizationException::class);
+        $workflow->submit($this->user($this->editorId), $this->articleId);
+    }
+
+    private function grant(int $userId, string $permission): void
+    {
+        $roleId = DB::table('roles')->insertGetId([
+            'tenant_id' => $this->tenantId,
+            'name' => 'news-'.$userId.'-'.str_replace('.', '-', $permission),
+            'label' => $permission,
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $permissionId = DB::table('permissions')->insertGetId([
+            'name' => $permission,
+            'label' => $permission,
+            'group' => 'newspaper',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('permission_role')->insert(['role_id' => $roleId, 'permission_id' => $permissionId]);
+        DB::table('role_user')->insert([
+            'role_id' => $roleId,
+            'user_id' => $userId,
+            'tenant_id' => $this->tenantId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    private function asUser(int $userId): void
+    {
+        app(TenantContext::class)->setTenant($this->tenantId, $this->user($userId));
+    }
+
+    private function user(int $id): Authenticatable
+    {
+        return new class($id) implements Authenticatable
+        {
+            public function __construct(private readonly int $id) {}
+
+            public function getAuthIdentifierName(): string { return 'id'; }
+            public function getAuthIdentifier(): mixed { return $this->id; }
+            public function getAuthPasswordName(): string { return 'password'; }
+            public function getAuthPassword(): ?string { return null; }
+            public function getRememberToken(): ?string { return null; }
+            public function setRememberToken($value): void {}
+            public function getRememberTokenName(): string { return 'remember_token'; }
+        };
+    }
+}
