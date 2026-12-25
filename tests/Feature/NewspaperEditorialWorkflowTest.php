@@ -14,8 +14,12 @@ use LogicException;
 use Tests\TestCase;
 use Universal\Core\Tenancy\TenantContext;
 use Universal\Newspaper\Editorial\EditorialWorkflowManager;
+use Universal\Newspaper\Models\Article;
+use Universal\Newspaper\Models\Tag;
 
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Editorial/EditorialWorkflowManager.php';
+require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Article.php';
+require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Tag.php';
 
 final class NewspaperEditorialWorkflowTest extends TestCase
 {
@@ -144,6 +148,22 @@ final class NewspaperEditorialWorkflowTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $workflow->publish($this->user($this->editorId), $this->articleId + 9999);
+    }
+
+    public function test_article_tag_pivot_automatically_includes_the_active_tenant(): void
+    {
+        $this->asUser($this->authorId);
+        $article = Article::query()->findOrFail($this->articleId);
+        $tag = Tag::query()->create(['name' => 'Politics', 'slug' => 'politics']);
+
+        $article->tags()->attach($tag->getKey());
+
+        self::assertDatabaseHas('newspaper_article_tag', [
+            'tenant_id' => $this->tenantId,
+            'article_id' => $this->articleId,
+            'tag_id' => $tag->getKey(),
+        ]);
+        self::assertSame(1, $article->tags()->count());
     }
 
     public function test_actor_without_editorial_permission_cannot_submit(): void
