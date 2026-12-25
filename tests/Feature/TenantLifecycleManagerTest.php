@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use Tests\TestCase;
 use Universal\Core\Models\Tenant;
@@ -25,7 +26,7 @@ final class TenantLifecycleManagerTest extends TestCase
         parent::setUp();
 
         $this->operator = User::factory()->create(['email_verified_at' => now()]);
-        \DB::table('core_platform_operators')->insert([
+        DB::table('core_platform_operators')->insert([
             'user_id' => $this->operator->id,
             'granted_by' => null,
             'created_at' => now(),
@@ -55,6 +56,20 @@ final class TenantLifecycleManagerTest extends TestCase
             'is_active' => true,
         ]);
         self::assertDatabaseHas('permissions', ['name' => 'core.rbac.manage']);
+        $ownerRoleId = (int) DB::table('roles')
+            ->where('tenant_id', $tenant->id)
+            ->where('name', 'owner')
+            ->value('id');
+        $permissionId = (int) DB::table('permissions')->where('name', 'core.rbac.manage')->value('id');
+        self::assertDatabaseHas('permission_role', [
+            'role_id' => $ownerRoleId,
+            'permission_id' => $permissionId,
+        ]);
+        self::assertDatabaseHas('role_user', [
+            'role_id' => $ownerRoleId,
+            'tenant_id' => $tenant->id,
+            'user_id' => $owner->id,
+        ]);
         self::assertDatabaseHas('core_audit_events', [
             'event' => 'core.tenant.created',
             'subject_id' => (string) $tenant->id,
