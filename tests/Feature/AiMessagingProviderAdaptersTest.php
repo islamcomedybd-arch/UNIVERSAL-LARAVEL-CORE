@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
+use Universal\AiMessaging\AiMessagingServiceProvider;
 use Universal\AiMessaging\Adapters\InstagramAdapter;
 use Universal\AiMessaging\Adapters\MessengerAdapter;
 use Universal\AiMessaging\Adapters\TelegramAdapter;
@@ -19,6 +20,7 @@ final class AiMessagingProviderAdaptersTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->app->register(AiMessagingServiceProvider::class);
         config(['ai-messaging.channels.meta_graph_version' => 'v22.0']);
     }
 
