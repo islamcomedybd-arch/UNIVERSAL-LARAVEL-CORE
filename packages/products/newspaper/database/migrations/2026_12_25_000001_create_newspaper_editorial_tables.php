@@ -57,6 +57,10 @@ return new class extends Migration
             $table->index(['tenant_id', 'section_id', 'status']);
             $table->foreign(['section_id', 'tenant_id'], 'newspaper_articles_section_tenant_foreign')
                 ->references(['id', 'tenant_id'])->on('newspaper_sections')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'author_id'], 'newspaper_articles_author_tenant_foreign')
+                ->references(['tenant_id', 'user_id'])->on('user_tenants')->restrictOnDelete();
+            $table->foreign(['tenant_id', 'editor_id'], 'newspaper_articles_editor_tenant_foreign')
+                ->references(['tenant_id', 'user_id'])->on('user_tenants')->restrictOnDelete();
         });
 
         Schema::create('newspaper_article_revisions', function (Blueprint $table): void {
@@ -73,6 +77,8 @@ return new class extends Migration
             $table->index(['tenant_id', 'article_id', 'created_at']);
             $table->foreign(['article_id', 'tenant_id'], 'newspaper_revisions_article_tenant_foreign')
                 ->references(['id', 'tenant_id'])->on('newspaper_articles')->cascadeOnDelete();
+            $table->foreign(['tenant_id', 'editor_id'], 'newspaper_revisions_editor_tenant_foreign')
+                ->references(['tenant_id', 'user_id'])->on('user_tenants')->restrictOnDelete();
         });
 
         Schema::create('newspaper_tags', function (Blueprint $table): void {
