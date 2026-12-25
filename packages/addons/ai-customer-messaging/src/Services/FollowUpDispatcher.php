@@ -15,8 +15,13 @@ final class FollowUpDispatcher
     public function dispatchDue(int $limit = 100): int
     {
         $dueIds = DB::table('ai_messaging_followups')
-            ->where('status', 'pending')
             ->where('due_at', '<=', now())
+            ->where(function ($query): void {
+                $query->where('status', 'pending')
+                    ->orWhere(function ($stale): void {
+                        $stale->where('status', 'processing')->where('updated_at', '<=', now()->subMinutes(10));
+                    });
+            })
             ->orderBy('due_at')
             ->limit(max(1, min(500, $limit)))
             ->pluck('id');
@@ -25,7 +30,9 @@ final class FollowUpDispatcher
         foreach ($dueIds as $id) {
             $claim = DB::transaction(function () use ($id): ?object {
                 $followUp = DB::table('ai_messaging_followups')->where('id', $id)->lockForUpdate()->first();
-                if ($followUp === null || $followUp->status !== 'pending' || now()->lt($followUp->due_at)) {
+                if ($followUp === null || ! in_array($followUp->status, ['pending', 'processing'], true)
+                    || ($followUp->status === 'processing' && $followUp->updated_at > now()->subMinutes(10))
+                    || now()->lt($followUp->due_at)) {
                     return null;
                 }
 
