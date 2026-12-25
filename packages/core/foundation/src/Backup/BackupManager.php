@@ -42,7 +42,7 @@ final class BackupManager
             'sha256' => $artifact->sha256,
             'size_bytes' => $artifact->sizeBytes,
             'scope' => $artifact->scope,
-            'tenant_id' => $request->tenantId ?? $this->context->tenantId(),
+            'tenant_id' => $request->tenantId,
             'status' => 'verified',
             'metadata' => json_encode($artifact->metadata, JSON_THROW_ON_ERROR),
             'created_by' => $this->context->user()?->getAuthIdentifier(),
