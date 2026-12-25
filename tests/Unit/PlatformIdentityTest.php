@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Unit;
+namespace Tests\Unit;
 
-use PHPUnit\\Framework\\TestCase;
-use Universal\\Core\\Support\\PlatformIdentity;
+use PHPUnit\Framework\TestCase;
+use Universal\Core\Support\PlatformIdentity;
 
 final class PlatformIdentityTest extends TestCase
 {
