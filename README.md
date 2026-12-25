@@ -4,6 +4,14 @@
 
 Universal Laravel Core is a product platform for building multiple independent business applications on a common Laravel foundation. The Core provides cross-product capabilities; each product owns its business domain and can be installed, licensed, upgraded, and tested independently.
 
+## Technology baseline
+
+- Laravel 13
+- PHP 8.3 minimum
+- Monorepo-first Composer packages, designed for independent package releases
+
+See [ADR 0001](docs/adr/0001-laravel-and-php-baseline.md) and [ADR 0002](docs/adr/0002-monorepo-package-topology.md) for the decisions and constraints.
+
 ## Product vision
 
 Build one secure, extensible foundation for products such as:
@@ -42,6 +50,8 @@ This repository is in the **architecture and foundation phase**. It is not yet a
 - [Engineering standards](docs/ENGINEERING-STANDARDS.md)
 - [Extension and product contract](docs/EXTENSION-CONTRACT.md)
 - [Roadmap and release gates](docs/ROADMAP.md)
+- [ADR 0001: Laravel and PHP baseline](docs/adr/0001-laravel-and-php-baseline.md)
+- [ADR 0002: Monorepo package topology](docs/adr/0002-monorepo-package-topology.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
