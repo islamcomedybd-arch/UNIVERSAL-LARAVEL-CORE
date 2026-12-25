@@ -13,7 +13,7 @@ return new class extends Migration
         Schema::create('core_tenant_invitations', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
-            $table->unsignedBigInteger('role_id');
+            $table->foreignId('role_id')->constrained('roles')->cascadeOnDelete();
             $table->string('role_permissions_hash', 64);
             $table->string('email', 255);
             $table->string('token_hash', 64)->unique();
@@ -23,10 +23,6 @@ return new class extends Migration
             $table->timestamp('revoked_at')->nullable();
             $table->timestamps();
 
-            $table->foreign(['role_id', 'tenant_id'], 'core_tenant_invites_role_tenant_foreign')
-                ->references(['id', 'tenant_id'])
-                ->on('roles')
-                ->cascadeOnDelete();
             $table->index(['tenant_id', 'email', 'accepted_at', 'revoked_at'], 'core_tenant_invites_lookup_index');
         });
     }
