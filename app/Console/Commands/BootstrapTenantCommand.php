@@ -73,7 +73,9 @@ final class BootstrapTenantCommand extends Command
                 'updated_at' => now(),
             ]);
 
-            $permissionIds = DB::table('permissions')->pluck('id');
+            $permissionIds = DB::table('permissions')
+                ->whereIn('name', array_column($permissions, 'name'))
+                ->pluck('id');
             DB::table('permission_role')->insert(
                 $permissionIds->map(fn (int $permissionId): array => [
                     'role_id' => $roleId,

@@ -75,6 +75,14 @@ final class AuthenticationFlowTest extends TestCase
     {
         $owner = User::factory()->create(['email' => 'owner@example.test']);
 
+        $unrelatedPermissionId = DB::table('permissions')->insertGetId([
+            'name' => 'orders.delete',
+            'label' => 'Delete orders',
+            'group' => 'orders',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         $this->artisan('core:tenant:bootstrap', [
             'name' => 'Example Organization',
             'slug' => 'example-organization',
@@ -101,6 +109,10 @@ final class AuthenticationFlowTest extends TestCase
             'tenant_id' => $tenantId,
         ]);
         self::assertDatabaseHas('permissions', ['name' => 'core.rbac.manage']);
+        self::assertDatabaseMissing('permission_role', [
+            'role_id' => $roleId,
+            'permission_id' => $unrelatedPermissionId,
+        ]);
     }
 
     public function test_password_reset_link_changes_password_without_exposing_account_existence(): void

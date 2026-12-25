@@ -6,6 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use RuntimeException;
 
 return new class extends Migration
 {
@@ -64,6 +65,8 @@ return new class extends Migration
 
     public function down(): void
     {
+        $this->assertRolesCanBeMergedSafely();
+
         Schema::table('roles', function (Blueprint $table): void {
             $table->dropUnique('roles_tenant_id_name_unique');
         });
@@ -102,6 +105,46 @@ return new class extends Migration
             $table->unique('name');
         });
         $this->restorePivots($pivots);
+    }
+
+    private function assertRolesCanBeMergedSafely(): void
+    {
+        $duplicateNames = DB::table('roles')
+            ->select('name')
+            ->groupBy('name')
+            ->havingRaw('COUNT(*) > 1')
+            ->pluck('name');
+
+        foreach ($duplicateNames as $name) {
+            $roles = DB::table('roles')->where('name', $name)->orderBy('id')->get();
+            $expected = null;
+
+            foreach ($roles as $role) {
+                $permissions = DB::table('permission_role')
+                    ->where('role_id', $role->id)
+                    ->orderBy('permission_id')
+                    ->pluck('permission_id')
+                    ->map(static fn ($id): int => (int) $id)
+                    ->all();
+
+                $accessState = [
+                    'permissions' => $permissions,
+                    'is_active' => (bool) $role->is_active,
+                    'label' => (string) $role->label,
+                ];
+
+                if ($expected === null) {
+                    $expected = $accessState;
+                    continue;
+                }
+
+                if ($accessState !== $expected) {
+                    throw new RuntimeException(
+                        "Cannot roll back tenant-scoped roles: same-name roles [{$name}] have different permissions or access state.",
+                    );
+                }
+            }
+        }
     }
 
     private function snapshotPivots(): array

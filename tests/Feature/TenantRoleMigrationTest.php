@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\TestCase;
 
 final class TenantRoleMigrationTest extends TestCase
@@ -113,4 +114,75 @@ final class TenantRoleMigrationTest extends TestCase
         self::assertSame(2, DB::table('permission_role')->count());
         $relationshipMigration->up();
     }
+    public function test_rollback_refuses_to_merge_same_name_roles_with_different_permission_grants(): void
+    {
+        $firstTenantId = DB::table('tenants')->insertGetId([
+            'name' => 'First rollback tenant',
+            'slug' => 'first-rollback-tenant',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $secondTenantId = DB::table('tenants')->insertGetId([
+            'name' => 'Second rollback tenant',
+            'slug' => 'second-rollback-tenant',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $firstRoleId = DB::table('roles')->insertGetId([
+            'tenant_id' => $firstTenantId,
+            'name' => 'manager',
+            'label' => 'Manager',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $secondRoleId = DB::table('roles')->insertGetId([
+            'tenant_id' => $secondTenantId,
+            'name' => 'manager',
+            'label' => 'Manager',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $firstPermissionId = DB::table('permissions')->insertGetId([
+            'name' => 'orders.view',
+            'label' => 'View orders',
+            'group' => 'orders',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $secondPermissionId = DB::table('permissions')->insertGetId([
+            'name' => 'orders.refund',
+            'label' => 'Refund orders',
+            'group' => 'orders',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('permission_role')->insert([
+            ['role_id' => $firstRoleId, 'permission_id' => $firstPermissionId],
+            ['role_id' => $secondRoleId, 'permission_id' => $secondPermissionId],
+        ]);
+
+        $migration = require base_path('packages/core/foundation/database/migrations/2026_12_25_000006_scope_roles_to_tenants.php');
+
+        try {
+            $migration->down();
+            self::fail('Rollback must refuse to merge roles with different permission grants.');
+        } catch (RuntimeException $exception) {
+            self::assertStringContainsString('different permissions or access state', $exception->getMessage());
+        }
+
+        self::assertSame(2, DB::table('roles')->where('name', 'manager')->count());
+        self::assertSame(2, DB::table('permission_role')->count());
+        self::assertSame(
+            [$firstTenantId, $secondTenantId],
+            DB::table('roles')->where('name', 'manager')->orderBy('tenant_id')->pluck('tenant_id')->all(),
+        );
+    }
+
 }
