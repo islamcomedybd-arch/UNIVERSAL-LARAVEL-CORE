@@ -30,7 +30,7 @@ final class ProductCatalogSynchronizer
                 || ! preg_match('/^[A-Z]{3}$/', $currency)
                 || ! in_array($availability, ['in_stock', 'out_of_stock', 'preorder', 'unknown', 'hidden'], true)
                 || ($price !== null && (! is_numeric($price) || (float) $price < 0))
-                || ($url !== null && (! is_string($url) || ! str_starts_with($url, 'https://'))) {
+                || ($url !== null && (! is_string($url) || ! str_starts_with($url, 'https://')))) {
                 throw new InvalidArgumentException('A product contains invalid name, identifier, price, currency, availability or URL data.');
             }
 
