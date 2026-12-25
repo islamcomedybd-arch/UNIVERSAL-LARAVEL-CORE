@@ -40,5 +40,5 @@ A tenant manager can revoke an unaccepted invitation from the current tenant. Ac
 - Tokens are generated from 256 bits of cryptographic randomness; only a SHA-256 token hash is persisted.
 - The raw token is never included in audit metadata.
 - Role permissions are checked both when inviting and again through the stored permission fingerprint at acceptance.
-- Composite foreign keys enforce that the selected role belongs to the invitation tenant.
+- A role foreign key preserves referential integrity; the service verifies that the role belongs to the same tenant both when issuing and accepting the invitation.
 - The service does not send email itself. Use the independent Core notification channel adapters to deliver the returned token.
