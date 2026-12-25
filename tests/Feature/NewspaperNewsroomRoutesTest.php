@@ -233,6 +233,33 @@ final class NewspaperNewsroomRoutesTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_selected_tenant_is_revalidated_on_every_newsroom_request(): void
+    {
+        $this->actingAs($this->reporter)
+            ->post(route('newspaper.tenant.select.store'), ['tenant_id' => $this->tenant->id])
+            ->assertRedirect(route('newspaper.newsroom'));
+
+        DB::table('user_tenants')
+            ->where('tenant_id', $this->tenant->id)
+            ->where('user_id', $this->reporter->id)
+            ->update(['status' => 'suspended']);
+
+        $this->get(route('newspaper.newsroom'))
+            ->assertRedirect(route('newspaper.tenant.select'));
+    }
+
+    public function test_user_cannot_select_a_tenant_without_active_membership(): void
+    {
+        $otherTenant = Tenant::query()->create(['name' => 'Unjoined newsroom', 'slug' => 'unjoined-newsroom']);
+
+        $this->actingAs($this->reporter)
+            ->post(route('newspaper.tenant.select.store'), ['tenant_id' => $otherTenant->id])
+            ->assertSessionHasErrors('tenant_id');
+
+        $this->get(route('newspaper.newsroom'))
+            ->assertRedirect(route('newspaper.tenant.select'));
+    }
+
     public function test_unverified_user_cannot_access_newsroom(): void
     {
         $unverified = User::factory()->unverified()->create();
