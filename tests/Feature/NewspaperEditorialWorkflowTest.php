@@ -20,6 +20,7 @@ use Universal\Newspaper\Models\Tag;
 use Universal\Newspaper\PublicSite\PublicNewsQuery;
 
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Editorial/EditorialWorkflowManager.php';
+require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Section.php';
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Article.php';
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Tag.php';
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/PublicSite/PublicNewsQuery.php';
