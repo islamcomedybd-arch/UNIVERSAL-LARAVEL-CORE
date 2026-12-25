@@ -24,6 +24,7 @@ final class CoreAccess
             ->join('roles', 'roles.id', '=', 'role_user.role_id')
             ->where('role_user.user_id', $user->getAuthIdentifier())
             ->where('role_user.tenant_id', $tenantId)
+            ->where('roles.tenant_id', $tenantId)
             ->where('roles.name', $role)
             ->where('roles.is_active', true)
             ->exists();
@@ -43,6 +44,7 @@ final class CoreAccess
             ->join('permissions', 'permissions.id', '=', 'permission_role.permission_id')
             ->where('role_user.user_id', $user->getAuthIdentifier())
             ->where('role_user.tenant_id', $tenantId)
+            ->where('roles.tenant_id', $tenantId)
             ->where('roles.is_active', true)
             ->where('permissions.name', $permission)
             ->exists();
