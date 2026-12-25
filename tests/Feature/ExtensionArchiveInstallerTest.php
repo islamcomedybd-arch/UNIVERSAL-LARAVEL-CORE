@@ -103,7 +103,7 @@ final class ExtensionArchiveInstallerTest extends TestCase
         ]);
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('The extension archive contains an unsafe path.');
+        $this->expectExceptionMessage('The extension archive contains a traversal or non-portable path segment.');
 
         $this->installer()->install($this->archivePath, $this->signatureEnvelope());
     }
