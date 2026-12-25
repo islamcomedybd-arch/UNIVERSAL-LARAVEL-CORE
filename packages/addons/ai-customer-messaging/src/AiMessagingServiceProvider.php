@@ -16,6 +16,8 @@ use Universal\AiMessaging\Contracts\ProductCatalog;
 use Universal\AiMessaging\Console\DispatchDueFollowUps;
 use Universal\AiMessaging\Services\ConfiguredChannelAdapterRegistry;
 use Universal\AiMessaging\Services\CustomerMessageOrchestrator;
+use Universal\AiMessaging\Services\ChannelConfigurationManager;
+use Universal\AiMessaging\Services\ProductCatalogSynchronizer;
 use Universal\AiMessaging\Services\FollowUpDispatcher;
 use Universal\AiMessaging\Services\OpenAiCompatibleResponder;
 use Universal\AiMessaging\Services\TenantProductCatalog;
@@ -30,11 +32,14 @@ final class AiMessagingServiceProvider extends ServiceProvider
         $this->app->singleton(ChannelAdapterRegistry::class, ConfiguredChannelAdapterRegistry::class);
         $this->app->singleton(CustomerMessageOrchestrator::class);
         $this->app->singleton(FollowUpDispatcher::class);
+        $this->app->singleton(ChannelConfigurationManager::class);
+        $this->app->singleton(ProductCatalogSynchronizer::class);
     }
 
     public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
+        $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         $this->publishes([__DIR__.'/../config/ai-messaging.php' => config_path('ai-messaging.php')], 'ai-messaging-config');
         $this->app['config']->set('ai-messaging.channel_adapters', array_merge(
             (array) config('ai-messaging.channel_adapters', []),
