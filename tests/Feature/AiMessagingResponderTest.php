@@ -8,10 +8,17 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
+use Universal\AiMessaging\AiMessagingServiceProvider;
 use Universal\AiMessaging\Services\OpenAiCompatibleResponder;
 
 final class AiMessagingResponderTest extends TestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->app->register(AiMessagingServiceProvider::class);
+    }
+
     public function test_openai_compatible_responder_sends_prompt_and_recent_history(): void
     {
         config([
