@@ -40,11 +40,17 @@ final class ExtensionManifestValidator
         if (! preg_match('/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/', $data['version'])) {
             throw new InvalidArgumentException('Extension version must be semantic versioning.');
         }
-        if ($data['type'] === 'addon' && (empty($data['host_product']) || ! isset(($data['dependencies'] ?? [])[$data['host_product']]))) {
+        if ($data['type'] === 'addon' && (! is_string($data['host_product'] ?? null)
+            || ! is_array($data['dependencies'] ?? null)
+            || ! array_key_exists($data['host_product'], $data['dependencies']))) {
             throw new InvalidArgumentException('Addons must declare their host_product.');
         }
         if ($data['type'] === 'product' && ! empty($data['host_product'])) {
             throw new InvalidArgumentException('Products cannot declare a host_product.');
+        }
+
+        if (isset($data['description']) && ! is_string($data['description'])) {
+            throw new InvalidArgumentException('Description must be a string.');
         }
 
         $dependencies = $data['dependencies'] ?? [];
