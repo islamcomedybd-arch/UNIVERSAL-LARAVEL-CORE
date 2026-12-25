@@ -17,10 +17,12 @@ use Universal\Core\Tenancy\TenantContext;
 use Universal\Newspaper\Editorial\EditorialWorkflowManager;
 use Universal\Newspaper\Models\Article;
 use Universal\Newspaper\Models\Tag;
+use Universal\Newspaper\PublicSite\PublicNewsQuery;
 
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Editorial/EditorialWorkflowManager.php';
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Article.php';
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Tag.php';
+require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/PublicSite/PublicNewsQuery.php';
 
 final class NewspaperEditorialWorkflowTest extends TestCase
 {
@@ -229,6 +231,71 @@ final class NewspaperEditorialWorkflowTest extends TestCase
             'created_at' => now(),
             'updated_at' => now(),
         ]);
+    }
+
+    public function test_public_queries_expose_only_published_news_and_support_section_search_and_rss(): void
+    {
+        $this->asUser($this->authorId);
+        DB::table('newspaper_articles')->where('id', $this->articleId)->update([
+            'status' => 'published',
+            'published_at' => now()->subMinute(),
+            'is_featured' => true,
+            'excerpt' => 'A sample national news report.',
+        ]);
+
+        $public = app(PublicNewsQuery::class);
+
+        self::assertSame($this->articleId, $public->findBySlug('test-headline')?->getKey());
+        self::assertSame(1, $public->latest()->total());
+        self::assertSame(1, $public->featured()->total());
+        self::assertSame(1, $public->bySection('national')->total());
+        self::assertSame(1, $public->search('national')->total());
+        self::assertCount(1, $public->rssItems());
+        self::assertNull($public->findBySlug('not-published'));
+    }
+
+    public function test_public_queries_never_return_another_tenants_published_articles(): void
+    {
+        $otherTenantId = DB::table('tenants')->insertGetId([
+            'name' => 'Private Newsroom',
+            'slug' => 'private-newsroom',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('user_tenants')->insert([
+            'tenant_id' => $otherTenantId,
+            'user_id' => 3301,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $sectionId = DB::table('newspaper_sections')->insertGetId([
+            'tenant_id' => $otherTenantId,
+            'name' => 'Private',
+            'slug' => 'private',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('newspaper_articles')->insert([
+            'tenant_id' => $otherTenantId,
+            'section_id' => $sectionId,
+            'author_id' => 3301,
+            'title' => 'Private tenant article',
+            'slug' => 'private-tenant-article',
+            'body' => 'This must never be visible in another tenant public query.',
+            'status' => 'published',
+            'published_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->asUser($this->authorId);
+        $public = app(PublicNewsQuery::class);
+
+        self::assertSame(0, $public->latest()->total());
+        self::assertNull($public->findBySlug('private-tenant-article'));
     }
 
     public function test_actor_without_editorial_permission_cannot_submit(): void
