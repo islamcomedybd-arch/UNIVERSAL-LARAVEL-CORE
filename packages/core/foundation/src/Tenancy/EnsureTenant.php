@@ -6,6 +6,7 @@ namespace Universal\\Core\\Tenancy;
 
 use Closure;
 use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
 use Symfony\\Component\\HttpFoundation\\Response;
 
 final class EnsureTenant
@@ -21,16 +22,19 @@ final class EnsureTenant
             abort(403, 'An authenticated user and valid X-Tenant-ID are required.');
         }
 
-        $membership = $user->newQuery()
-            ->whereKey($user->getAuthIdentifier())
-            ->whereHas('coreTenants', fn ($query) => $query->where('tenants.id', $tenantId)->where('tenants.is_active', true))
+        $membership = DB::table('user_tenants')
+            ->join('tenants', 'tenants.id', '=', 'user_tenants.tenant_id')
+            ->where('user_tenants.user_id', $user->getAuthIdentifier())
+            ->where('user_tenants.tenant_id', $tenantId)
+            ->where('user_tenants.status', 'active')
+            ->where('tenants.is_active', true)
             ->exists();
 
         if (! $membership) {
             abort(404, 'Tenant not found or access denied.');
         }
 
-        $this->context->setTenant($tenantId, $user);
+        $this->context->setTenant((int) $tenantId, $user);
 
         return $next($request);
     }
