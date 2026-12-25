@@ -38,7 +38,7 @@ final class ExtensionManifestValidator
         if (! preg_match('/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/', $data['version'])) {
             throw new InvalidArgumentException('Extension version must be semantic versioning.');
         }
-        if ($data['type'] === 'addon' && empty($data['host_product'])) {
+        if ($data['type'] === 'addon' && (empty($data['host_product']) || ! isset(($data['dependencies'] ?? [])[$data['host_product']]))) {
             throw new InvalidArgumentException('Addons must declare their host_product.');
         }
         if ($data['type'] === 'product' && ! empty($data['host_product'])) {
