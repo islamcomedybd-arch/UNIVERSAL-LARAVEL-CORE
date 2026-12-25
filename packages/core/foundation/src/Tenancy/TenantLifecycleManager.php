@@ -161,19 +161,32 @@ final class TenantLifecycleManager
                 throw new InvalidArgumentException('Members can only be added to an active tenant.');
             }
 
-            $inserted = DB::table('user_tenants')->insertOrIgnore([
-                'tenant_id' => $tenantId,
-                'user_id' => $userId,
-                'status' => 'active',
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+            $membership = DB::table('user_tenants')
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $userId)
+                ->lockForUpdate()
+                ->first();
 
-            if ($inserted > 0) {
-                $this->record($actor, 'core.tenant.member_added', 'user', $userId, [
+            if ($membership === null) {
+                DB::table('user_tenants')->insert([
                     'tenant_id' => $tenantId,
+                    'user_id' => $userId,
+                    'status' => 'active',
+                    'created_at' => now(),
+                    'updated_at' => now(),
                 ]);
+                $event = 'core.tenant.member_added';
+            } elseif ($membership->status !== 'active') {
+                DB::table('user_tenants')
+                    ->where('tenant_id', $tenantId)
+                    ->where('user_id', $userId)
+                    ->update(['status' => 'active', 'updated_at' => now()]);
+                $event = 'core.tenant.member_reactivated';
+            } else {
+                return;
             }
+
+            $this->record($actor, $event, 'user', $userId, ['tenant_id' => $tenantId]);
         });
     }
 
@@ -184,6 +197,10 @@ final class TenantLifecycleManager
         int $userId,
     ): void {
         $this->authorize($actor);
+
+        if ($userId < 1) {
+            throw new InvalidArgumentException('A valid user ID is required.');
+        }
 
         DB::transaction(function () use ($actor, $tenantId, $branchId, $userId): void {
             $tenant = Tenant::query()->whereKey($tenantId)->lockForUpdate()->first();
