@@ -40,8 +40,9 @@ final class ArticleController
         return to_route('newspaper.articles.edit', $article)->with('status', 'Draft article created.');
     }
 
-    public function edit(Article $article): View
+    public function edit(string $articleId): View
     {
+        $article = $this->findArticle($articleId);
         $this->assertEditable($article);
 
         return view('newspaper::newsroom.form', [
@@ -51,8 +52,9 @@ final class ArticleController
         ]);
     }
 
-    public function update(Request $request, Article $article): RedirectResponse
+    public function update(Request $request, string $articleId): RedirectResponse
     {
+        $article = $this->findArticle($articleId);
         $this->assertEditable($article);
         $data = $this->validated($request);
 
@@ -74,15 +76,17 @@ final class ArticleController
         return to_route('newspaper.articles.edit', $article)->with('status', 'Article updated and previous content saved as a revision.');
     }
 
-    public function submit(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    public function submit(Request $request, string $articleId, EditorialWorkflowManager $workflow): RedirectResponse
     {
+        $article = $this->findArticle($articleId);
         $workflow->submit($request->user(), (int) $article->getKey());
 
         return to_route('newspaper.newsroom')->with('status', 'Article submitted to the editor.');
     }
 
-    public function review(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    public function review(Request $request, string $articleId, EditorialWorkflowManager $workflow): RedirectResponse
     {
+        $article = $this->findArticle($articleId);
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approved', 'rejected'])],
             'change_note' => ['nullable', 'string', 'max:500'],
@@ -92,26 +96,38 @@ final class ArticleController
         return to_route('newspaper.newsroom')->with('status', 'Editorial decision saved.');
     }
 
-    public function schedule(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    public function schedule(Request $request, string $articleId, EditorialWorkflowManager $workflow): RedirectResponse
     {
+        $article = $this->findArticle($articleId);
         $data = $request->validate(['publish_at' => ['required', 'date', 'after:now']]);
         $workflow->schedule($request->user(), (int) $article->getKey(), Carbon::parse($data['publish_at']));
 
         return to_route('newspaper.newsroom')->with('status', 'Article scheduled for publication.');
     }
 
-    public function publish(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    public function publish(Request $request, string $articleId, EditorialWorkflowManager $workflow): RedirectResponse
     {
+        $article = $this->findArticle($articleId);
         $workflow->publish($request->user(), (int) $article->getKey());
 
         return to_route('newspaper.newsroom')->with('status', 'Article published.');
     }
 
-    public function archive(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    public function archive(Request $request, string $articleId, EditorialWorkflowManager $workflow): RedirectResponse
     {
+        $article = $this->findArticle($articleId);
         $workflow->archive($request->user(), (int) $article->getKey());
 
         return to_route('newspaper.newsroom')->with('status', 'Article archived.');
+    }
+
+    private function findArticle(string $articleId): Article
+    {
+        if (! ctype_digit($articleId) || (int) $articleId < 1) {
+            abort(404);
+        }
+
+        return Article::query()->findOrFail((int) $articleId);
     }
 
     private function validated(Request $request): array
