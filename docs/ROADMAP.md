@@ -36,7 +36,8 @@
 - [ ] Tenant lifecycle management.
 - [x] Tenant and branch request context with membership-checking middleware.
 - [x] Tenant/branch Eloquent scopes and composite database constraints for role and branch memberships.
-- [ ] Tenant-scoped jobs, exports, scheduled tasks, and comprehensive read/write isolation tests.
+- [x] Tenant-aware queued-job middleware that revalidates actor membership and restores prior context.
+- [ ] Explicit tenant/branch scoping for raw queries, exports, scheduled tasks, and comprehensive read/write isolation tests.
 - [ ] Optional database-per-tenant connection strategy.
 
 **Gate:** cross-tenant and cross-branch access tests pass for reads, writes, exports, jobs, and APIs.

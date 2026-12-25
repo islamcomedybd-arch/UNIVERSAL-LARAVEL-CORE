@@ -31,7 +31,7 @@ Inject `Universal\\Core\\Authorization\\CoreAccess` and call `hasRole($user, 'ro
 
 Use `Universal\\Core\\Concerns\\BelongsToCoreTenant` on each tenant-owned Eloquent model. It scopes reads, updates, and deletes to the current tenant, denies queries when no tenant context exists, assigns the active tenant on create, and rejects attempts to create or move a record under another tenant. Use `Universal\\Core\\Concerns\\BelongsToCoreBranch` for branch-owned models; it requires both contexts and scopes records by both tenant and branch.
 
-These traits do not scope raw query-builder or bulk operations, queued jobs, exports, or scheduled tasks. Those entry points must establish a verified tenant/branch context and include the relevant keys explicitly. Do not treat middleware or model scopes as a replacement for authorization tests.
+These traits do not scope raw query-builder or bulk operations, exports, or scheduled tasks. Those entry points must establish a verified tenant/branch context and include the relevant keys explicitly. For queued jobs, add `new Universal\\Core\\Tenancy\\RestoreTenantContext($tenantId, $actorId, $branchId)` to the job's `middleware()` list. It reloads the actor and rechecks active tenant/branch membership for every attempt, then restores the previous context even when the job fails. Do not serialize request headers or trust client-supplied tenant identifiers when dispatching jobs. Do not treat middleware or model scopes as a replacement for authorization tests.
 
 ## Migration
 
