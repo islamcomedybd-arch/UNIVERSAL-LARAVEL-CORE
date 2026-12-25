@@ -24,7 +24,6 @@ final class CustomerMessageOrchestrator
     public function receive(InboundMessage $incoming): array
     {
         $conversationId = DB::transaction(function () use ($incoming): ?int {
-            // Lock the tenant-owned channel to serialize new conversation creation and deduplication.
             $channel = DB::table('ai_messaging_channels')
                 ->where('id', $incoming->channelId)
                 ->where('tenant_id', $incoming->tenantId)
@@ -36,11 +35,22 @@ final class CustomerMessageOrchestrator
                 throw new RuntimeException('Messaging channel is unavailable for this tenant.');
             }
 
-            if ($incoming->providerMessageId !== null && DB::table('ai_messaging_messages')
-                ->where('tenant_id', $incoming->tenantId)
-                ->where('provider_message_id', $incoming->providerMessageId)
-                ->exists()) {
-                return null;
+            if ($incoming->providerMessageId !== null) {
+                $duplicate = DB::table('ai_messaging_messages')
+                    ->where('tenant_id', $incoming->tenantId)
+                    ->where('provider_message_id', $incoming->providerMessageId)
+                    ->first();
+
+                if ($duplicate !== null) {
+                    $alreadyAnswered = DB::table('ai_messaging_messages')
+                        ->where('tenant_id', $incoming->tenantId)
+                        ->where('conversation_id', $duplicate->conversation_id)
+                        ->where('direction', 'outbound')
+                        ->where('id', '>', $duplicate->id)
+                        ->exists();
+
+                    return $alreadyAnswered ? null : (int) $duplicate->conversation_id;
+                }
             }
 
             $conversation = DB::table('ai_messaging_conversations')
@@ -51,6 +61,10 @@ final class CustomerMessageOrchestrator
                 ->first();
 
             $now = now();
+            $followUpOptIn = $incoming->followUpOptOut
+                ? false
+                : ($incoming->followUpOptIn || (bool) ($conversation->follow_up_opt_in ?? false));
+
             if ($conversation === null) {
                 $id = DB::table('ai_messaging_conversations')->insertGetId([
                     'tenant_id' => $incoming->tenantId,
@@ -58,7 +72,7 @@ final class CustomerMessageOrchestrator
                     'external_contact_id' => $incoming->contactId,
                     'customer_name' => $incoming->customerName,
                     'status' => 'open',
-                    'follow_up_opt_in' => $incoming->followUpOptIn,
+                    'follow_up_opt_in' => $followUpOptIn,
                     'last_message_at' => $now,
                     'last_customer_message_at' => $now,
                     'created_at' => $now,
@@ -68,14 +82,14 @@ final class CustomerMessageOrchestrator
             } else {
                 DB::table('ai_messaging_conversations')->where('id', $conversation->id)->update([
                     'customer_name' => $incoming->customerName ?? $conversation->customer_name,
-                    'follow_up_opt_in' => (bool) $conversation->follow_up_opt_in || $incoming->followUpOptIn,
+                    'follow_up_opt_in' => $followUpOptIn,
                     'last_message_at' => $now,
                     'last_customer_message_at' => $now,
                     'updated_at' => $now,
                 ]);
             }
 
-            DB::table('ai_messaging_messages')->insert([
+            $inboundId = DB::table('ai_messaging_messages')->insertGetId([
                 'tenant_id' => $incoming->tenantId,
                 'conversation_id' => $conversation->id,
                 'direction' => 'inbound',
@@ -88,6 +102,14 @@ final class CustomerMessageOrchestrator
                 'updated_at' => $now,
             ]);
 
+            if ($incoming->followUpOptOut) {
+                DB::table('ai_messaging_followups')
+                    ->where('tenant_id', $incoming->tenantId)
+                    ->where('conversation_id', $conversation->id)
+                    ->whereIn('status', ['pending', 'processing'])
+                    ->update(['status' => 'cancelled', 'updated_at' => $now]);
+            }
+
             return (int) $conversation->id;
         }, 3);
 
@@ -95,82 +117,125 @@ final class CustomerMessageOrchestrator
             return ['status' => 'duplicate'];
         }
 
-        $conversation = DB::table('ai_messaging_conversations')
-            ->where('id', $conversationId)
-            ->where('tenant_id', $incoming->tenantId)
-            ->first();
-
-        if ($conversation === null || $conversation->status !== 'open' || $conversation->assigned_user_id !== null
-            || ! (bool) config('ai-messaging.enabled', false)) {
+        if (! (bool) config('ai-messaging.enabled', false)) {
             return ['status' => 'queued_for_human', 'conversation_id' => $conversationId];
         }
 
-        $recentAiReplies = DB::table('ai_messaging_messages')
+        $claimed = DB::table('ai_messaging_conversations')
+            ->where('id', $conversationId)
             ->where('tenant_id', $incoming->tenantId)
-            ->where('conversation_id', $conversationId)
-            ->where('direction', 'outbound')
-            ->where('created_at', '>=', now()->subHour())
-            ->count();
+            ->where('status', 'open')
+            ->whereNull('assigned_user_id')
+            ->where(function ($query): void {
+                $query->whereNull('ai_processing_until')->orWhere('ai_processing_until', '<=', now());
+            })
+            ->update(['ai_processing_until' => now()->addMinutes(2), 'updated_at' => now()]);
 
-        if ($recentAiReplies >= (int) config('ai-messaging.automation.max_ai_replies_per_conversation_per_hour', 30)) {
-            return ['status' => 'rate_limited', 'conversation_id' => $conversationId];
+        if ($claimed !== 1) {
+            return ['status' => 'already_processing_or_human_assigned', 'conversation_id' => $conversationId];
         }
 
-        $channel = DB::table('ai_messaging_channels')
-            ->where('id', $incoming->channelId)
-            ->where('tenant_id', $incoming->tenantId)
-            ->where('is_enabled', true)
-            ->first();
+        try {
+            $conversation = DB::table('ai_messaging_conversations')
+                ->where('id', $conversationId)
+                ->where('tenant_id', $incoming->tenantId)
+                ->first();
 
-        if ($channel === null) {
-            return ['status' => 'channel_disabled', 'conversation_id' => $conversationId];
-        }
+            $recentAiReplies = DB::table('ai_messaging_messages')
+                ->where('tenant_id', $incoming->tenantId)
+                ->where('conversation_id', $conversationId)
+                ->where('direction', 'outbound')
+                ->where('created_at', '>=', now()->subHour())
+                ->count();
 
-        $history = DB::table('ai_messaging_messages')
-            ->where('tenant_id', $incoming->tenantId)
-            ->where('conversation_id', $conversationId)
-            ->orderBy('id')
-            ->limit(24)
-            ->get(['direction', 'body'])
-            ->map(fn ($row): array => [
-                'role' => $row->direction === 'inbound' ? 'user' : 'assistant',
-                'content' => (string) $row->body,
-            ])->all();
+            if ($recentAiReplies >= (int) config('ai-messaging.automation.max_ai_replies_per_conversation_per_hour', 30)) {
+                $this->releaseClaim($incoming->tenantId, $conversationId);
+                return ['status' => 'rate_limited', 'conversation_id' => $conversationId];
+            }
 
-        $products = $this->catalog->search($incoming->tenantId, $incoming->text, 5);
-        $reply = $this->ai->reply($this->systemPrompt($products), $history);
+            $channel = DB::table('ai_messaging_channels')
+                ->where('id', $incoming->channelId)
+                ->where('tenant_id', $incoming->tenantId)
+                ->where('is_enabled', true)
+                ->first();
 
-        $adapter = $this->channels->get($channel->provider);
-        $credentials = json_decode(decrypt($channel->credentials_ciphertext), true, 512, JSON_THROW_ON_ERROR);
-        $settings = json_decode($channel->settings ?? '[]', true) ?: [];
-        $providerMessageId = $adapter->send($incoming->contactId, new OutboundMessage($reply), $credentials, $settings);
+            if ($channel === null) {
+                $this->releaseClaim($incoming->tenantId, $conversationId);
+                return ['status' => 'channel_disabled', 'conversation_id' => $conversationId];
+            }
 
-        DB::transaction(function () use ($incoming, $conversationId, $providerMessageId, $reply): void {
-            DB::table('ai_messaging_messages')->insert([
-                'tenant_id' => $incoming->tenantId,
-                'conversation_id' => $conversationId,
-                'direction' => 'outbound',
-                'provider_message_id' => $providerMessageId,
-                'message_type' => 'text',
-                'body' => $reply,
-                'delivery_status' => 'sent',
-                'sent_at' => now(),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
-            DB::table('ai_messaging_conversations')->where('id', $conversationId)
-                ->where('tenant_id', $incoming->tenantId)->update([
-                    'last_message_at' => now(),
-                    'last_ai_reply_at' => now(),
+            $history = DB::table('ai_messaging_messages')
+                ->where('tenant_id', $incoming->tenantId)
+                ->where('conversation_id', $conversationId)
+                ->orderBy('id')
+                ->limit(24)
+                ->get(['direction', 'body'])
+                ->map(fn ($row): array => [
+                    'role' => $row->direction === 'inbound' ? 'user' : 'assistant',
+                    'content' => (string) $row->body,
+                ])->all();
+
+            $products = $this->catalog->search($incoming->tenantId, $incoming->text, 5);
+            $reply = $this->ai->reply($this->systemPrompt($products), $history);
+
+            // Respect a human takeover that may have happened while the AI provider was responding.
+            $stillAutomated = DB::table('ai_messaging_conversations')
+                ->where('id', $conversationId)
+                ->where('tenant_id', $incoming->tenantId)
+                ->where('status', 'open')
+                ->whereNull('assigned_user_id')
+                ->where('ai_processing_until', '>', now())
+                ->exists();
+
+            if (! $stillAutomated) {
+                $this->releaseClaim($incoming->tenantId, $conversationId);
+                return ['status' => 'human_takeover', 'conversation_id' => $conversationId];
+            }
+
+            $adapter = $this->channels->get($channel->provider);
+            $credentials = json_decode(decrypt($channel->credentials_ciphertext), true, 512, JSON_THROW_ON_ERROR);
+            $settings = json_decode($channel->settings ?? '[]', true) ?: [];
+            $providerMessageId = $adapter->send($incoming->contactId, new OutboundMessage($reply), $credentials, $settings);
+
+            DB::transaction(function () use ($incoming, $conversationId, $providerMessageId, $reply, $conversation): void {
+                DB::table('ai_messaging_messages')->insert([
+                    'tenant_id' => $incoming->tenantId,
+                    'conversation_id' => $conversationId,
+                    'direction' => 'outbound',
+                    'provider_message_id' => $providerMessageId,
+                    'message_type' => 'text',
+                    'body' => $reply,
+                    'delivery_status' => 'sent',
+                    'sent_at' => now(),
+                    'created_at' => now(),
                     'updated_at' => now(),
                 ]);
-        }, 3);
+                DB::table('ai_messaging_conversations')->where('id', $conversationId)
+                    ->where('tenant_id', $incoming->tenantId)->update([
+                        'last_message_at' => now(),
+                        'last_ai_reply_at' => now(),
+                        'ai_processing_until' => null,
+                        'updated_at' => now(),
+                    ]);
 
-        if ((bool) $conversation->follow_up_opt_in) {
-            $this->scheduleFollowUp($incoming->tenantId, $conversationId);
+                if ((bool) $conversation->follow_up_opt_in) {
+                    $this->scheduleFollowUp($incoming->tenantId, $conversationId);
+                }
+            }, 3);
+
+            return ['status' => 'replied', 'conversation_id' => $conversationId];
+        } catch (\Throwable $exception) {
+            $this->releaseClaim($incoming->tenantId, $conversationId);
+            throw $exception;
         }
+    }
 
-        return ['status' => 'replied', 'conversation_id' => $conversationId];
+    private function releaseClaim(int $tenantId, int $conversationId): void
+    {
+        DB::table('ai_messaging_conversations')
+            ->where('id', $conversationId)
+            ->where('tenant_id', $tenantId)
+            ->update(['ai_processing_until' => null, 'updated_at' => now()]);
     }
 
     private function systemPrompt(array $products): string
