@@ -17,7 +17,7 @@ final class CoreServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__.'/../config/universal-core.php', 'universal-core');
 
         $this->app->scoped(TenantContext::class);
-        $this->app->singleton(CoreAccess::class);
+        $this->app->scoped(CoreAccess::class);
     }
 
     public function boot(): void
