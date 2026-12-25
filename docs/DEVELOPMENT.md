@@ -15,6 +15,8 @@ cp .env.example .env
 php artisan key:generate
 ```
 
+`UNIVERSAL_CORE_DEPLOYMENT_MODE` accepts `self-hosted` or `saas` and is validated during application startup. This selects the deployment profile only; hosted billing, SaaS provisioning, and self-hosted release activation are not implemented yet.
+
 For the default local SQLite configuration:
 
 ```bash

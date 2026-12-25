@@ -38,6 +38,8 @@ Addons extend a product or Core through a declared contract. Each addon declares
 
 The first implementation should support a single Laravel deployment with one selected product and optional compatible addons. Multiple products may coexist only when explicitly declared compatible and isolated by their package boundaries.
 
+The accepted commercial delivery model supports both vendor-hosted SaaS and self-hosted downloadable licenses. Product packages remain independent of the delivery mode. SaaS product deployments run in a vendor-operated data plane with enforced tenant isolation; self-hosted product deployments store business data in customer-controlled infrastructure. A separate vendor control plane manages editions, billing, subscriptions, licenses, support, and signed releases. Deployment mode is explicit configuration and must never be inferred from untrusted request data. See [ADR 0004](adr/0004-dual-product-delivery-model.md).
+
 Database-per-tenant must remain an architectural option. The initial tenancy implementation may use shared-database row isolation, provided every tenant-owned record is scoped and authorization is enforced on the server. The tenancy strategy must be configurable behind contracts rather than embedded in product code.
 
 Branch isolation is an additional scope inside a tenant. A user’s effective access is the intersection of tenant membership, role/permission, and branch access. Platform operators may have explicitly audited cross-tenant capabilities.
@@ -76,14 +78,13 @@ Installation, updates, backups, restores, health checks, queue recovery, and mai
 
 ## 9. Decisions intentionally deferred
 
-The following decisions require a runnable scaffold and compatibility verification before being frozen:
+The following decisions require compatibility verification before being frozen:
 
 - Exact Laravel and PHP support matrix
-- Package topology (monorepo modules versus Composer packages)
-- RBAC implementation library versus first-party implementation
 - Shared-database versus database-per-tenant rollout sequence
 - Frontend stack and admin component system
-- Licensing cryptography, offline grace period, and vendor portal
+- License activation frequency, offline grace period, and revocation latency
+- SaaS data residency, tenant isolation tiers, and service-level commitments
 - Payment provider selection and PCI responsibility boundaries
 
 These choices must be recorded as Architecture Decision Records (ADRs), with alternatives and migration implications.

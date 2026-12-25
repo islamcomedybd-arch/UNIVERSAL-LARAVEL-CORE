@@ -3,6 +3,9 @@
 return [
     'name' => env('UNIVERSAL_CORE_NAME', 'Universal Laravel Core'),
     'version' => env('UNIVERSAL_CORE_VERSION', '0.1.0'),
+    'deployment' => [
+        'mode' => env('UNIVERSAL_CORE_DEPLOYMENT_MODE', 'self-hosted'),
+    ],
 
     /*
     |--------------------------------------------------------------------------

@@ -21,13 +21,17 @@ Branch middleware is optional for endpoints that operate at tenant scope. Never 
 
 Add `Universal\\Core\\Concerns\\HasCoreTenancy` to the host application's authenticatable user model to expose the `coreTenants()` relationship for application UI and tenant selection. The middleware itself checks the pivot tables directly and does not require this trait.
 
+The platform scaffold uses Laravel session authentication, disables public registration, and exposes `core:user:invite {email} --name="..."` for operator-created accounts. Invitees receive password setup and email-verification links; the dashboard requires a verified email. Configure a real mail transport before inviting users. After invitation, run `core:tenant:bootstrap {name} {slug} {ownerEmail}` to create the organization and grant its first owner tenant-scoped management permissions.
+
 ## Authorization
 
-Inject `Universal\\Core\\Authorization\\CoreAccess` and call `hasRole($user, 'role-name')` or `allows($user, 'permission.name')`. Both methods require an established tenant context and evaluate assignments within that tenant. Permission definitions are shared; role assignments are tenant-scoped.
+Inject `Universal\\Core\\Authorization\\CoreAccess` and call `hasRole($user, 'role-name')` or `allows($user, 'permission.name')`. Both methods require an established tenant context and evaluate tenant-owned roles and assignments within that tenant. Permission definitions are shared; role definitions, permission grants, and user-role assignments are tenant-scoped. `TenantRoleManager` provides tenant-scoped role creation, permission synchronization, assignment, revocation, and deletion; callers need `core.rbac.manage`, may only grant permissions they already hold, and every successful change is audited. The last active tenant manager role cannot be removed.
 
 ## Data isolation responsibilities
 
-This package establishes tenant and branch context and validates membership. It cannot automatically scope arbitrary product queries. Every tenant-owned model, repository, queued job, export, and scheduled task must explicitly apply the tenant key and propagate the context. Do not treat middleware alone as a complete isolation guarantee.
+Use `Universal\\Core\\Concerns\\BelongsToCoreTenant` on each tenant-owned Eloquent model. It scopes reads, updates, and deletes to the current tenant, denies queries when no tenant context exists, assigns the active tenant on create, and rejects attempts to create or move a record under another tenant. Use `Universal\\Core\\Concerns\\BelongsToCoreBranch` for branch-owned models; it requires both contexts and scopes records by both tenant and branch.
+
+These traits do not scope raw query-builder or bulk operations, queued jobs, exports, or scheduled tasks. Those entry points must establish a verified tenant/branch context and include the relevant keys explicitly. Do not treat middleware or model scopes as a replacement for authorization tests.
 
 ## Migration
 
