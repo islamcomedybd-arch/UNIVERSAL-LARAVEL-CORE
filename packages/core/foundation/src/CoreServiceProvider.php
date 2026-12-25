@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core;
+namespace Universal\Core;
 
-use Illuminate\\Support\\ServiceProvider;
-use Universal\\Core\\Authorization\\CoreAccess;
-use Universal\\Core\\Tenancy\\EnsureBranch;
-use Universal\\Core\\Tenancy\\EnsureTenant;
-use Universal\\Core\\Tenancy\\TenantContext;
+use Illuminate\Support\ServiceProvider;
+use Universal\Core\Authorization\CoreAccess;
+use Universal\Core\Tenancy\EnsureBranch;
+use Universal\Core\Tenancy\EnsureTenant;
+use Universal\Core\Tenancy\TenantContext;
 
 final class CoreServiceProvider extends ServiceProvider
 {
