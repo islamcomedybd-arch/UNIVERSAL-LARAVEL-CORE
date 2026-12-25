@@ -35,6 +35,7 @@ return new class extends Migration
             $table->string('customer_name', 190)->nullable();
             $table->string('customer_email', 190)->nullable();
             $table->string('status', 24)->default('open')->index();
+            $table->boolean('follow_up_opt_in')->default(false);
             $table->unsignedBigInteger('assigned_user_id')->nullable();
             $table->timestamp('last_message_at')->nullable()->index();
             $table->timestamp('last_customer_message_at')->nullable();
@@ -47,7 +48,7 @@ return new class extends Migration
             $table->foreign(['channel_id', 'tenant_id'], 'ai_msg_conversations_channel_tenant_foreign')
                 ->references(['id', 'tenant_id'])->on('ai_messaging_channels')->cascadeOnDelete();
             $table->foreign(['tenant_id', 'assigned_user_id'], 'ai_msg_conversations_assignee_tenant_foreign')
-                ->references(['tenant_id', 'user_id'])->on('user_tenants')->nullOnDelete();
+                ->references(['tenant_id', 'user_id'])->on('user_tenants')->restrictOnDelete();
         });
 
         Schema::create('ai_messaging_messages', function (Blueprint $table): void {
@@ -82,8 +83,7 @@ return new class extends Migration
             $table->timestamps();
             $table->unique(['id', 'tenant_id'], 'ai_msg_products_id_tenant_unique');
             $table->unique(['tenant_id', 'external_product_id'], 'ai_msg_products_external_unique');
-            $table->index(['tenant_id', 'name']);
-            $table->fullText(['name', 'description'], 'ai_msg_products_search_fulltext');
+            $table->index(['tenant_id', 'name'], 'ai_msg_products_tenant_name_index');
         });
 
         Schema::create('ai_messaging_followups', function (Blueprint $table): void {
