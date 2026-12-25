@@ -8,6 +8,9 @@ use Illuminate\Support\ServiceProvider;
 use Universal\Core\Audit\AuditLogger;
 use Universal\Core\Audit\AuditPayloadSanitizer;
 use Universal\Core\Authorization\CoreAccess;
+use Universal\Core\Authorization\EnsurePlatformOperator;
+use Universal\Core\Authorization\PlatformOperatorAccess;
+use Universal\Core\Authorization\PlatformOperatorManager;
 use Universal\Core\Authorization\TenantRoleManager;
 use Universal\Core\Backup\BackupManager;
 use Universal\Core\Extensions\ExtensionArchiveInstaller;
@@ -33,6 +36,8 @@ final class CoreServiceProvider extends ServiceProvider
 
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(CoreAccess::class);
+        $this->app->singleton(PlatformOperatorAccess::class);
+        $this->app->singleton(PlatformOperatorManager::class);
         $this->app->scoped(TenantRoleManager::class);
         $this->app->singleton(ExtensionManifestValidator::class);
         $this->app->singleton(ExtensionManifestReader::class);
@@ -69,5 +74,6 @@ final class CoreServiceProvider extends ServiceProvider
 
         $this->app['router']->aliasMiddleware('core.tenant', EnsureTenant::class);
         $this->app['router']->aliasMiddleware('core.branch', EnsureBranch::class);
+        $this->app['router']->aliasMiddleware('core.operator', EnsurePlatformOperator::class);
     }
 }

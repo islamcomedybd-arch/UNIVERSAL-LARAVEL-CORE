@@ -9,6 +9,14 @@
 
 ## Install
 
+Grant initial platform-operator access from the deployment console after inviting the account and completing email verification:
+
+```sh
+php artisan core:operator grant admin@example.com
+```
+
+Only verified platform operators can open `/admin/extensions` and upload signed extension ZIPs. Revoke an operator with `php artisan core:operator revoke admin@example.com`; the final operator cannot be revoked. Extension upload only verifies, stages, and discovers a package. Package PHP and migrations are not executed.
+
 ```bash
 composer install
 cp .env.example .env

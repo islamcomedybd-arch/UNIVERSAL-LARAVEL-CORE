@@ -9,6 +9,9 @@
 <main>
     <h1>Dashboard</h1>
     <p>Signed in as {{ auth()->user()->name }}.</p>
+    @if (app(\Universal\Core\Authorization\PlatformOperatorAccess::class)->allows(auth()->user()))
+        <p><a href="{{ route('extensions.index') }}">Extension manager</a></p>
+    @endif
     <form method="POST" action="{{ route('logout') }}">
         @csrf
         <button type="submit">Sign out</button>

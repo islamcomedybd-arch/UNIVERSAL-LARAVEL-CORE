@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\SessionController;
+use App\Http\Controllers\ExtensionManagerController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -29,3 +30,10 @@ Route::middleware('auth')->group(function (): void {
 });
 
 Route::view('/dashboard', 'dashboard')->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware(['auth', 'verified', 'core.operator'])->group(function (): void {
+    Route::get('/admin/extensions', [ExtensionManagerController::class, 'index'])->name('extensions.index');
+    Route::post('/admin/extensions', [ExtensionManagerController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('extensions.store');
+});

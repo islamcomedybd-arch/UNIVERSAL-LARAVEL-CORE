@@ -26,8 +26,8 @@
 - [x] Session authentication, password recovery, email verification, and invite-only account provisioning.
 - [x] Tenant-scoped role definitions, permission assignment, access checks, and initial owner bootstrap.
 - [ ] MFA, account invitation acceptance workflow, and role-management UI.
-- [ ] Policies, platform-operator boundaries, and a complete authorization matrix.
-- [ ] Platform operator and tenant membership boundaries.
+- [ ] Policies and a complete authorization matrix.
+- [x] Platform operator and tenant membership boundaries.
 
 **Gate:** authorization matrix and privilege-escalation tests pass.
 
@@ -48,6 +48,7 @@
 - [x] Dependency compatibility checks and cycle detection.
 - [x] Metadata-only register/install/enable/disable/uninstall transitions.
 - [x] Signed ZIP verification, bounded private extraction, and metadata registration without executing package code.
+- [x] Platform-operator-gated extension registry and signed ZIP upload UI.
 - [ ] Trusted runtime registration, migration execution, and install/upgrade rollback.
 - [ ] Migration registry, locking, rollback/recovery, and audit events.
 - [ ] Extension settings and navigation/permission registration.
