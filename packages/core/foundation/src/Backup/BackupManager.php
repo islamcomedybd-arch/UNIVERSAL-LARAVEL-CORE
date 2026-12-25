@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Universal\Core\Backup;
 
+use Illuminate\Contracts\Auth\Access\Gate;
+use Illuminate\Contracts\Auth\Factory as AuthFactory;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -19,6 +22,9 @@ final class BackupManager
     public function __construct(
         private readonly BackupDriverRegistry $drivers,
         private readonly TenantContext $context,
+        private readonly AuthFactory $auth,
+        private readonly Gate $gate,
+        private readonly Application $application,
     ) {}
 
     public function create(string $driverKey, BackupRequest $request): string
@@ -71,13 +77,25 @@ final class BackupManager
 
     public function restore(string $backupId, RestoreAuthorization $authorization): void
     {
-        if (! $authorization->confirms($backupId)) {
-            throw new RuntimeException('Restore confirmation phrase does not match the selected backup.');
+        $operator = $this->auth->guard()->user();
+        if ($operator === null) {
+            throw new RuntimeException('Restore requires an authenticated platform operator.');
         }
 
-        $authenticatedOperator = $this->context->user()?->getAuthIdentifier() ?? auth()->id();
-        if ($authenticatedOperator === null || (string) $authenticatedOperator !== $authorization->operatorId) {
+        if (! $this->application->isDownForMaintenance()) {
+            throw new RuntimeException('The application must actually be in maintenance mode before restore.');
+        }
+
+        if (! $this->gate->forUser($operator)->allows('core.backups.restore', [$backupId])) {
+            throw new RuntimeException('The authenticated user is not authorized to restore platform backups.');
+        }
+
+        if ((string) $operator->getAuthIdentifier() !== $authorization->operatorId) {
             throw new RuntimeException('Restore authorization operator does not match the authenticated user.');
+        }
+
+        if (! $authorization->confirms($backupId)) {
+            throw new RuntimeException('Restore confirmation phrase does not match the selected backup.');
         }
 
         $row = DB::table('core_backups')->where('id', $backupId)->first();

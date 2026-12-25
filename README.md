@@ -42,7 +42,7 @@ These are separate products, not one oversized application. A deployment selects
 
 ## Repository status
 
-This repository now contains an initial Laravel 13 application scaffold and the first Composer Core package. It remains an early foundation build: dependency installation, CI execution, and application behavior must pass before it is considered runnable or production-ready.
+This repository contains an initial Laravel 13 application scaffold and the first Composer Core package, including early authentication, tenant/RBAC, extension metadata, audit, integration-contract, and licensing foundations. The target business platform supports both vendor-hosted SaaS and self-hosted delivery for independent products. It is not yet a complete customer-facing product or vendor commerce platform; product modules, secure runtime installation, billing, provider adapters, operations, and release certification remain incomplete.
 
 ## Documentation
 
@@ -52,6 +52,7 @@ This repository now contains an initial Laravel 13 application scaffold and the 
 - [Roadmap and release gates](docs/ROADMAP.md)
 - [ADR 0001: Laravel and PHP baseline](docs/adr/0001-laravel-and-php-baseline.md)
 - [ADR 0002: Monorepo package topology](docs/adr/0002-monorepo-package-topology.md)
+- [ADR 0004: Dual product delivery model](docs/adr/0004-dual-product-delivery-model.md)
 - [Development setup](docs/DEVELOPMENT.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)

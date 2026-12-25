@@ -5,23 +5,30 @@ declare(strict_types=1);
 namespace Universal\Core;
 
 use Illuminate\Support\ServiceProvider;
-use Universal\Core\Authorization\CoreAccess;
-use Universal\Core\Extensions\ExtensionManager;
-use Universal\Core\Extensions\ExtensionManifestReader;
-use Universal\Core\Extensions\ExtensionManifestValidator;
-use Universal\Core\Tenancy\EnsureBranch;
-use Universal\Core\Tenancy\EnsureTenant;
-use Universal\Core\Tenancy\TenantContext;
-use Universal\Core\Products\ProductManager;
 use Universal\Core\Audit\AuditLogger;
 use Universal\Core\Audit\AuditPayloadSanitizer;
-use Universal\Core\Integrations\PaymentGatewayRegistry;
-use Universal\Core\Integrations\NotificationChannelRegistry;
-use Universal\Core\Licensing\LicenseTokenVerifier;
-use Universal\Core\Integrations\BackupDriverRegistry;
+use Universal\Core\Authorization\CoreAccess;
+use Universal\Core\Authorization\EnsurePlatformOperator;
+use Universal\Core\Authorization\PlatformOperatorAccess;
+use Universal\Core\Authorization\PlatformOperatorManager;
+use Universal\Core\Authorization\TenantRoleManager;
 use Universal\Core\Backup\BackupManager;
 use Universal\Core\Security\WebhookSignatureVerifier;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Universal\Core\Extensions\ExtensionArchiveInstaller;
+use Universal\Core\Extensions\ExtensionArtifactVerifier;
+use Universal\Core\Extensions\ExtensionManager;
+use Universal\Core\Extensions\ExtensionManifestReader;
+use Universal\Core\Extensions\ExtensionManifestValidator;
+use Universal\Core\Integrations\BackupDriverRegistry;
+use Universal\Core\Integrations\NotificationChannelRegistry;
+use Universal\Core\Integrations\PaymentGatewayRegistry;
+use Universal\Core\Licensing\LicenseTokenVerifier;
+use Universal\Core\Products\DeploymentMode;
+use Universal\Core\Products\ProductManager;
+use Universal\Core\Tenancy\EnsureBranch;
+use Universal\Core\Tenancy\EnsureTenant;
+use Universal\Core\Tenancy\TenantContext;
 
 final class CoreServiceProvider extends ServiceProvider
 {
@@ -31,8 +38,16 @@ final class CoreServiceProvider extends ServiceProvider
 
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(CoreAccess::class);
+        $this->app->singleton(PlatformOperatorAccess::class);
+        $this->app->singleton(PlatformOperatorManager::class);
+        $this->app->scoped(TenantRoleManager::class);
         $this->app->singleton(ExtensionManifestValidator::class);
         $this->app->singleton(ExtensionManifestReader::class);
+        $this->app->singleton(ExtensionArchiveInstaller::class);
+        $this->app->singleton(ExtensionArtifactVerifier::class, fn (): ExtensionArtifactVerifier => new ExtensionArtifactVerifier(
+            (array) config('universal-core.extensions.public_keys', []),
+            (int) config('universal-core.extensions.maximum_artifact_bytes', 52428800),
+        ));
         $this->app->singleton(ExtensionManager::class);
         $this->app->singleton(ProductManager::class);
         $this->app->singleton(AuditPayloadSanitizer::class);
@@ -45,6 +60,9 @@ final class CoreServiceProvider extends ServiceProvider
             $app->make(CacheRepository::class),
             (int) config('universal-core.security.webhook_timestamp_tolerance_seconds', 300),
         ));
+        $this->app->singleton(DeploymentMode::class, fn (): DeploymentMode => DeploymentMode::from(
+            (string) config('universal-core.deployment.mode'),
+        ));
         $this->app->singleton(LicenseTokenVerifier::class, fn () => new LicenseTokenVerifier(
             (string) config('universal-core.licensing.public_key', ''),
         ));
@@ -52,6 +70,8 @@ final class CoreServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->app->make(DeploymentMode::class);
+
         $this->publishes([
             __DIR__.'/../config/universal-core.php' => config_path('universal-core.php'),
         ], 'universal-core-config');
@@ -60,5 +80,6 @@ final class CoreServiceProvider extends ServiceProvider
 
         $this->app['router']->aliasMiddleware('core.tenant', EnsureTenant::class);
         $this->app['router']->aliasMiddleware('core.branch', EnsureBranch::class);
+        $this->app['router']->aliasMiddleware('core.operator', EnsurePlatformOperator::class);
     }
 }

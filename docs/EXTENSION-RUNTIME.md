@@ -2,7 +2,11 @@
 
 ## Trusted discovery
 
-Extensions are discovered only from configured trusted roots (\`universal-core.extensions.paths\`). Discovery reads \`universal-extension.json\` metadata only. It does not include PHP files, register providers, execute install scripts, or run uploaded migrations. Uploaded packages must first be placed in a trusted package directory by a separate authenticated deployment workflow.
+Extensions are discovered only from configured trusted roots (\`universal-core.extensions.paths\`). Discovery reads \`universal-extension.json\` metadata only. It does not include PHP files, register providers, execute install scripts, or run uploaded migrations. Uploaded ZIP packages must pass \`ExtensionArchiveInstaller\` and be promoted into the private trusted package directory before metadata registration.
+
+## Signed release artifacts
+
+Before any ZIP extraction or promotion into a trusted package root, `Universal\\Core\\Extensions\\ExtensionArchiveInstaller` verifies the detached signature using `Universal\\Core\\Extensions\\ExtensionArtifactVerifier`. The envelope is JSON with exactly `key_id`, `sha256`, and `signature`; `signature` is unpadded base64url Ed25519 over the UTF-8 bytes `key_id + newline + lowercase SHA-256 digest of the complete archive`. Configure trusted public keys by key ID in `universal-core.extensions.public_keys`; the private signing key must stay in the release system and must never be shipped with a product. Set a release-appropriate `UNIVERSAL_CORE_EXTENSION_MAXIMUM_ARTIFACT_BYTES` limit. Installation stages a private verified copy, rejects traversal paths, symlinks, duplicate/case-colliding entries, unsupported filesystems entries, and decompression bombs, then validates the manifest before atomic promotion. It only registers the package as `discovered`; it does not execute package PHP, run migrations, or enable the extension. Unknown keys, malformed envelopes, oversized files, altered archives, and invalid signatures fail closed.
 
 ## Manifest v1
 
