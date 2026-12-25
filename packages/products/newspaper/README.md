@@ -49,3 +49,12 @@ $workflow->schedule($editor, $articleId, now()->addDay());
 ~~~
 
 The scheduled timestamp is enforced when publishing, but a scheduler/worker that automatically invokes publication for due stories is not included yet. The package also does not expose HTTP controllers or newsroom screens in this foundation PR.
+
+
+## Public publishing queries
+
+The package also exposes \`Universal\Newspaper\PublicSite\PublicNewsQuery\` for public read models. It is registered by the Newspaper provider and supports latest stories, featured stories, active-section filtering, title/subtitle/excerpt search, slug lookup and bounded RSS item collections.
+
+Every public query requires an active tenant context and returns only records with \`status = published\`, a non-null \`published_at\` not later than the current time, and an active section. Article Eloquent global scopes continue to enforce tenant isolation. Page sizes and RSS limits are bounded to prevent unbounded result sets.
+
+This is a query service only: public HTTP routes, HTML templates, RSS XML serialization, canonical URL generation, sitemap generation, cache invalidation and search indexing remain separate integration tasks.
