@@ -32,8 +32,13 @@ final class ProductManager
                 throw new RuntimeException('A product is already active. Product switching requires a dedicated migration and compatibility check.');
             }
 
-            $this->extensions->register($directory);
             $extension = DB::table('core_extensions')->where('extension_id', $manifest->id)->first();
+            if ($extension === null || $extension->status !== 'enabled') {
+                $this->extensions->register($directory);
+                $extension = DB::table('core_extensions')->where('extension_id', $manifest->id)->first();
+            } elseif ($extension->version !== $manifest->version) {
+                throw new RuntimeException('An enabled product must be upgraded through the dedicated upgrade workflow.');
+            }
 
             if ($extension->status === 'discovered') {
                 $this->extensions->install($manifest->id);
@@ -69,10 +74,13 @@ final class ProductManager
 
     public function uninstall(string $productId): void
     {
-        if ($this->activeProduct() === $productId) {
-            throw new RuntimeException('The active platform product cannot be uninstalled.');
-        }
+        DB::transaction(function () use ($productId): void {
+            $platform = DB::table('core_platform_state')->where('id', 1)->lockForUpdate()->first();
+            if ($platform?->active_product_id === $productId) {
+                throw new RuntimeException('The active platform product cannot be uninstalled.');
+            }
 
-        $this->extensions->uninstall($productId);
+            $this->extensions->uninstall($productId);
+        });
     }
 }
