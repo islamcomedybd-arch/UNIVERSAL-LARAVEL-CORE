@@ -20,7 +20,7 @@ return new class extends Migration
             $table->unsignedSmallInteger('sort_order')->default(0);
             $table->boolean('is_active')->default(true)->index();
             $table->timestamps();
-            $table->unique(['tenant_id', 'id'], 'newspaper_sections_tenant_id_unique');
+            $table->unique(['id', 'tenant_id'], 'newspaper_sections_id_tenant_unique');
             $table->unique(['tenant_id', 'slug']);
             $table->index(['tenant_id', 'parent_id', 'sort_order']);
             $table->foreign(['parent_id', 'tenant_id'], 'newspaper_sections_parent_tenant_foreign')
@@ -51,7 +51,7 @@ return new class extends Migration
             $table->timestamp('archived_at')->nullable();
             $table->timestamps();
             $table->softDeletes();
-            $table->unique(['tenant_id', 'id'], 'newspaper_articles_tenant_id_unique');
+            $table->unique(['id', 'tenant_id'], 'newspaper_articles_id_tenant_unique');
             $table->unique(['tenant_id', 'slug']);
             $table->index(['tenant_id', 'status', 'published_at']);
             $table->index(['tenant_id', 'section_id', 'status']);
@@ -87,7 +87,7 @@ return new class extends Migration
             $table->string('name', 80);
             $table->string('slug', 100);
             $table->timestamps();
-            $table->unique(['tenant_id', 'id'], 'newspaper_tags_tenant_id_unique');
+            $table->unique(['id', 'tenant_id'], 'newspaper_tags_id_tenant_unique');
             $table->unique(['tenant_id', 'slug']);
         });
 
