@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core\\Tenancy;
+namespace Universal\Core\Tenancy;
 
-use Illuminate\\Auth\\Access\\AuthorizationException;
-use Illuminate\\Contracts\\Auth\\Authenticatable;
-use Illuminate\\Contracts\\Auth\\MustVerifyEmail;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 use LogicException;
-use Universal\\Core\\Audit\\AuditPayloadSanitizer;
-use Universal\\Core\\Authorization\\PlatformOperatorAccess;
-use Universal\\Core\\Models\\Branch;
-use Universal\\Core\\Models\\Tenant;
+use Universal\Core\Audit\AuditPayloadSanitizer;
+use Universal\Core\Authorization\PlatformOperatorAccess;
+use Universal\Core\Models\Branch;
+use Universal\Core\Models\Tenant;
 
 final class TenantLifecycleManager
 {
@@ -37,7 +37,7 @@ final class TenantLifecycleManager
             throw new InvalidArgumentException('Tenant names must contain between 1 and 255 characters.');
         }
 
-        if (! preg_match('/\\A[a-z0-9]+(?:-[a-z0-9]+)*\\z/', $slug) || mb_strlen($slug) > 100) {
+        if (! preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $slug) || mb_strlen($slug) > 100) {
             throw new InvalidArgumentException('Tenant slugs must be lowercase URL-safe identifiers.');
         }
 
@@ -119,7 +119,7 @@ final class TenantLifecycleManager
             throw new InvalidArgumentException('Branch names must contain between 1 and 255 characters.');
         }
 
-        if (! preg_match('/\\A[A-Z0-9][A-Z0-9_-]{1,31}\\z/', $code)) {
+        if (! preg_match('/\A[A-Z0-9][A-Z0-9_-]{1,31}\z/', $code)) {
             throw new InvalidArgumentException('Branch codes must be 2–32 uppercase letters, numbers, hyphens or underscores.');
         }
 
