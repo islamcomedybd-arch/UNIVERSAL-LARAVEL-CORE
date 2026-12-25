@@ -11,11 +11,11 @@
 
 ## Phase 1 — Runnable Laravel foundation
 
-- [ ] Create a clean Laravel 13 application scaffold.
-- [ ] Add Composer path repositories for Core, products, and addons.
-- [ ] Add environment example, coding standards, static analysis, formatting, and CI.
-- [ ] Add health/readiness checks and structured logging.
-- [ ] Add automated database test setup.
+- [x] Add the initial Laravel 13 application scaffold (CI/install verification pending).
+- [x] Add Composer path repository for the first Core package; product/addon repositories will be added with their first packages.
+- [x] Add environment example and initial PHP CI/test matrix; static analysis and formatting gates remain to be added.
+- [x] Enable Laravel's /up health route and structured logging configuration.
+- [x] Configure SQLite in-memory database tests.
 
 **Gate:** clean install, CI green, documented supported runtime, no secrets committed.
 
