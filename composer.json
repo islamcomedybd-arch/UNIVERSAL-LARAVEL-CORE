@@ -81,6 +81,13 @@
             "options": {
                 "symlink": true
             }
+        },
+        {
+            "type": "path",
+            "url": "packages/addons/*",
+            "options": {
+                "symlink": true
+            }
         }
     ]
 }
