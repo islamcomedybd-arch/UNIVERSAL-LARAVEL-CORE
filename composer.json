@@ -3,12 +3,18 @@
     "name": "universal-laravel/core-platform",
     "type": "project",
     "description": "A shared Laravel foundation for independent software products.",
-    "keywords": ["laravel", "modular", "multi-tenant", "platform"],
+    "keywords": [
+        "laravel",
+        "modular",
+        "multi-tenant",
+        "platform"
+    ],
     "license": "proprietary",
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",
-        "laravel/tinker": "^3.0"
+        "laravel/tinker": "^3.0",
+        "universal/core-foundation": "^0.1.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -61,5 +67,14 @@
         }
     },
     "minimum-stability": "stable",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "path",
+            "url": "packages/core/*",
+            "options": {
+                "symlink": true
+            }
+        }
+    ]
 }
