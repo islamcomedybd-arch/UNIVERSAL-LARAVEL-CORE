@@ -1,0 +1,28 @@
+{
+  "name": "universal/addon-ai-customer-messaging",
+  "description": "Independent multi-channel AI customer messaging and sales automation add-on.",
+  "type": "library",
+  "license": "proprietary",
+  "require": {
+    "php": "^8.3",
+    "illuminate/contracts": "^13.0",
+    "illuminate/database": "^13.0",
+    "illuminate/http": "^13.0",
+    "illuminate/queue": "^13.0",
+    "illuminate/support": "^13.0",
+    "universal/core-foundation": "^0.1.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Universal\\AiMessaging\\": "src/"
+    }
+  },
+  "version": "0.1.0",
+  "extra": {
+    "laravel": {
+      "providers": [
+        "Universal\\AiMessaging\\AiMessagingServiceProvider"
+      ]
+    }
+  }
+}
