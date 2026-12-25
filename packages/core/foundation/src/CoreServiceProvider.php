@@ -13,6 +13,8 @@ use Universal\Core\Tenancy\EnsureBranch;
 use Universal\Core\Tenancy\EnsureTenant;
 use Universal\Core\Tenancy\TenantContext;
 use Universal\Core\Products\ProductManager;
+use Universal\Core\Audit\AuditLogger;
+use Universal\Core\Audit\AuditPayloadSanitizer;
 
 final class CoreServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,8 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(ExtensionManifestReader::class);
         $this->app->singleton(ExtensionManager::class);
         $this->app->singleton(ProductManager::class);
+        $this->app->singleton(AuditPayloadSanitizer::class);
+        $this->app->scoped(AuditLogger::class);
     }
 
     public function boot(): void
