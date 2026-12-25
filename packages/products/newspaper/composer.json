@@ -1,0 +1,9 @@
+{
+  "name": "universal/product-newspaper",
+  "description": "Independent multi-tenant newspaper and digital publishing product for Universal Laravel Core.",
+  "type": "library",
+  "license": "proprietary",
+  "require": {"php": "^8.3", "illuminate/database": "^13.0", "universal/core-foundation": "^0.1.0"},
+  "autoload": {"psr-4": {"Universal\\Newspaper\\": "src/"}},
+  "version": "0.1.0"
+}
