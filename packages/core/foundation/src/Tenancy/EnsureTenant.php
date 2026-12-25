@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core\\Tenancy;
+namespace Universal\Core\Tenancy;
 
 use Closure;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Symfony\\Component\\HttpFoundation\\Response;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 final class EnsureTenant
 {
