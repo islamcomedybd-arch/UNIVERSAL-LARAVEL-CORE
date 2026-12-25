@@ -5,12 +5,14 @@
 - [x] Establish product vision and architectural boundaries.
 - [x] Define dependency direction and package ownership.
 - [x] Define extension lifecycle and quality expectations.
-- [ ] Approve framework/PHP support matrix.
-- [ ] Record initial architecture decisions.
+- [x] Select Laravel 13 and PHP 8.3+ as the initial baseline.
+- [x] Select monorepo-first Composer package topology.
+- [ ] Approve remaining architecture decisions for tenancy, RBAC, and frontend.
 
 ## Phase 1 — Runnable Laravel foundation
 
-- [ ] Create a clean Laravel application scaffold after verifying supported versions.
+- [ ] Create a clean Laravel 13 application scaffold.
+- [ ] Add Composer path repositories for Core, products, and addons.
 - [ ] Add environment example, coding standards, static analysis, formatting, and CI.
 - [ ] Add health/readiness checks and structured logging.
 - [ ] Add automated database test setup.
