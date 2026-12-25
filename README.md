@@ -42,7 +42,7 @@ These are separate products, not one oversized application. A deployment selects
 
 ## Repository status
 
-This repository is in the **architecture and foundation phase**. It is not yet a runnable Laravel application. The first change set establishes the architecture, engineering rules, security expectations, and delivery roadmap before framework scaffolding and executable modules are introduced.
+This repository now contains an initial Laravel 13 application scaffold and the first Composer Core package. It remains an early foundation build: dependency installation, CI execution, and application behavior must pass before it is considered runnable or production-ready.
 
 ## Documentation
 
