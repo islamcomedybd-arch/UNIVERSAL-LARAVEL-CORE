@@ -17,6 +17,7 @@ use Universal\Core\Audit\AuditLogger;
 use Universal\Core\Audit\AuditPayloadSanitizer;
 use Universal\Core\Integrations\PaymentGatewayRegistry;
 use Universal\Core\Integrations\NotificationChannelRegistry;
+use Universal\Core\Licensing\LicenseTokenVerifier;
 
 final class CoreServiceProvider extends ServiceProvider
 {
@@ -34,6 +35,9 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->scoped(AuditLogger::class);
         $this->app->singleton(PaymentGatewayRegistry::class);
         $this->app->singleton(NotificationChannelRegistry::class);
+        $this->app->singleton(LicenseTokenVerifier::class, fn () => new LicenseTokenVerifier(
+            (string) config('universal-core.licensing.public_key', ''),
+        ));
     }
 
     public function boot(): void

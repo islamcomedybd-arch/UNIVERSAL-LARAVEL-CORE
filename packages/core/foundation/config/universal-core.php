@@ -13,6 +13,10 @@ return [
     | extension manager. Upload directories must never be executed directly.
     |
     */
+    'licensing' => [
+        'public_key' => env('UNIVERSAL_CORE_LICENSE_PUBLIC_KEY', ''),
+    ],
+
     'integrations' => [
         'payments' => [],
         'notifications' => [],
