@@ -20,6 +20,7 @@ return [
     'integrations' => [
         'payments' => [],
         'notifications' => [],
+        'backups' => [],
     ],
 
     'extensions' => [
