@@ -1,0 +1,21 @@
+<?php
+
+return [
+    'name' => env('UNIVERSAL_CORE_NAME', 'Universal Laravel Core'),
+    'version' => env('UNIVERSAL_CORE_VERSION', '0.1.0'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Extension discovery
+    |--------------------------------------------------------------------------
+    |
+    | Only trusted, registered package directories may be scanned by the
+    | extension manager. Upload directories must never be executed directly.
+    |
+    */
+    'extensions' => [
+        'paths' => [
+            base_path('packages'),
+        ],
+    ],
+];
