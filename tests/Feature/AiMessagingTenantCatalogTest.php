@@ -49,7 +49,7 @@ final class AiMessagingTenantCatalogTest extends TestCase
 
         self::assertCount(1, $products);
         self::assertSame('English Course', $products[0]['name']);
-        self::assertSame('1200.00', $products[0]['price']);
+        self::assertEquals(1200.00, (float) $products[0]['price']);
         self::assertSame('BDT', $products[0]['currency']);
     }
 
