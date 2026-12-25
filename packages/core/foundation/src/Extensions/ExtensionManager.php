@@ -36,7 +36,7 @@ final class ExtensionManager
             if ($existing !== null) {
                 $status = $existing->version !== $manifest->version
                     ? 'upgrade_pending'
-                    : $existing->status;
+                    : ($existing->status === 'uninstalled' ? 'discovered' : $existing->status);
             }
 
             $values = [
@@ -123,8 +123,20 @@ final class ExtensionManager
     {
         foreach ($manifest->dependencies as $id => $constraint) {
             $dependency = DB::table('core_extensions')->where('extension_id', $id)->first();
-            if ($dependency !== null && ! Semver::satisfies($dependency->version, $constraint)) {
+            if ($dependency === null) {
+                continue;
+            }
+            if (! Semver::satisfies($dependency->version, $constraint)) {
                 throw new RuntimeException("Dependency [{$id}] does not satisfy [{$constraint}].");
+            }
+            if ($manifest->type === 'product' && $dependency->type === 'product') {
+                throw new RuntimeException('Products cannot depend on other products.');
+            }
+            if ($manifest->type === 'addon' && $dependency->type === 'product' && $id !== $manifest->hostProduct) {
+                throw new RuntimeException('An addon may depend only on its declared host product, not another product.');
+            }
+            if ($id === $manifest->hostProduct && $dependency->type !== 'product') {
+                throw new RuntimeException('An addon host_product must identify a product extension.');
             }
         }
     }
