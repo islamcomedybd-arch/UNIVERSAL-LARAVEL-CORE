@@ -24,7 +24,7 @@ return new class extends Migration
             $table->unique(['tenant_id', 'slug']);
             $table->index(['tenant_id', 'parent_id', 'sort_order']);
             $table->foreign(['parent_id', 'tenant_id'], 'newspaper_sections_parent_tenant_foreign')
-                ->references(['id', 'tenant_id'])->on('newspaper_sections')->nullOnDelete();
+                ->references(['id', 'tenant_id'])->on('newspaper_sections')->restrictOnDelete();
         });
 
         Schema::create('newspaper_articles', function (Blueprint $table): void {
