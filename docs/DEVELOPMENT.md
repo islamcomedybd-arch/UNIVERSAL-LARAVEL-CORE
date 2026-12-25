@@ -28,6 +28,8 @@ Run the application:
 php artisan serve
 ```
 
+The PHPUnit test environment uses a fixed non-production application key so HTTP tests can exercise encrypted middleware without requiring a developer secret.
+
 Run the automated test suite:
 
 ```bash
