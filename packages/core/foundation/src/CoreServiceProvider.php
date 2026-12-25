@@ -6,6 +6,9 @@ namespace Universal\Core;
 
 use Illuminate\Support\ServiceProvider;
 use Universal\Core\Authorization\CoreAccess;
+use Universal\Core\Extensions\ExtensionManager;
+use Universal\Core\Extensions\ExtensionManifestReader;
+use Universal\Core\Extensions\ExtensionManifestValidator;
 use Universal\Core\Tenancy\EnsureBranch;
 use Universal\Core\Tenancy\EnsureTenant;
 use Universal\Core\Tenancy\TenantContext;
@@ -18,6 +21,9 @@ final class CoreServiceProvider extends ServiceProvider
 
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(CoreAccess::class);
+        $this->app->singleton(ExtensionManifestValidator::class);
+        $this->app->singleton(ExtensionManifestReader::class);
+        $this->app->singleton(ExtensionManager::class);
     }
 
     public function boot(): void
