@@ -1,0 +1,45 @@
+# Development Setup
+
+## Requirements
+
+- PHP 8.3 or newer within the Laravel 13 supported range
+- Composer 2
+- Required PHP extensions: Ctype, cURL, DOM, Fileinfo, Filter, Hash, Mbstring, OpenSSL, PCRE, PDO, Session, Tokenizer, and XML
+- SQLite for the default local test configuration, or MySQL for local integration testing
+
+## Install
+
+```bash
+composer install
+cp .env.example .env
+php artisan key:generate
+```
+
+For the default local SQLite configuration:
+
+```bash
+touch database/database.sqlite
+php artisan migrate
+```
+
+Run the application:
+
+```bash
+php artisan serve
+```
+
+Run the automated test suite:
+
+```bash
+composer test
+```
+
+The default PHPUnit configuration uses an in-memory SQLite database. Production deployments should use a supported MySQL version and a dedicated database account with only the privileges required by the application.
+
+## Composer package development
+
+The first Core package is located at `packages/core/foundation` and is loaded through a Composer path repository. Core packages must remain independently testable and must not depend on product packages.
+
+## Current limitations
+
+This is an early foundation scaffold. Authentication flows, tenant and branch isolation, extension lifecycle operations, payment adapters, installation UI, backup/restore, and product packages are not implemented yet. Do not deploy this scaffold as a production business application.
