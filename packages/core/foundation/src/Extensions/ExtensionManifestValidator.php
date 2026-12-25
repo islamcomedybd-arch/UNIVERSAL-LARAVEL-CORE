@@ -21,7 +21,9 @@ final class ExtensionManifestValidator
         }
 
         foreach (['manifest_version', 'id', 'name', 'vendor', 'type', 'version', 'core'] as $field) {
-            if (! isset($data[$field]) || (! is_string($data[$field]) && ! is_int($data[$field]))) {
+            if (! array_key_exists($field, $data) || ($field === 'manifest_version'
+                ? ! is_int($data[$field])
+                : ! is_string($data[$field]))) {
                 throw new InvalidArgumentException("Manifest field [{$field}] is required.");
             }
         }
