@@ -1,0 +1,166 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Universal\Newspaper\Http\Controllers;
+
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use LogicException;
+use Universal\Newspaper\Editorial\EditorialWorkflowManager;
+use Universal\Newspaper\Models\Article;
+use Universal\Newspaper\Models\ArticleRevision;
+use Universal\Newspaper\Models\Section;
+
+final class ArticleController
+{
+    public function create(): View
+    {
+        return view('newspaper::newsroom.form', [
+            'article' => new Article(),
+            'sections' => Section::query()->where('is_active', true)->orderBy('sort_order')->get(),
+            'editing' => false,
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $article = Article::query()->create([
+            ...$data,
+            'author_id' => $request->user()->getAuthIdentifier(),
+            'slug' => $this->uniqueSlug($data['title']),
+            'status' => 'draft',
+        ]);
+
+        return to_route('newspaper.articles.edit', $article)->with('status', 'Draft article created.');
+    }
+
+    public function edit(Article $article): View
+    {
+        $this->assertEditable($article);
+
+        return view('newspaper::newsroom.form', [
+            'article' => $article,
+            'sections' => Section::query()->where('is_active', true)->orderBy('sort_order')->get(),
+            'editing' => true,
+        ]);
+    }
+
+    public function update(Request $request, Article $article): RedirectResponse
+    {
+        $this->assertEditable($article);
+        $data = $this->validated($request);
+
+        ArticleRevision::query()->create([
+            'article_id' => $article->getKey(),
+            'editor_id' => $request->user()->getAuthIdentifier(),
+            'title' => $article->title,
+            'subtitle' => $article->subtitle,
+            'excerpt' => $article->excerpt,
+            'body' => $article->body,
+            'change_note' => $request->validate(['change_note' => ['nullable', 'string', 'max:500']])['change_note'] ?? null,
+        ]);
+
+        $article->update([
+            ...$data,
+            'slug' => $this->uniqueSlug($data['title'], (int) $article->getKey()),
+        ]);
+
+        return to_route('newspaper.articles.edit', $article)->with('status', 'Article updated and previous content saved as a revision.');
+    }
+
+    public function submit(Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    {
+        $workflow->submit(request()->user(), (int) $article->getKey());
+
+        return to_route('newspaper.newsroom')->with('status', 'Article submitted to the editor.');
+    }
+
+    public function review(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    {
+        $data = $request->validate([
+            'decision' => ['required', Rule::in(['approved', 'rejected'])],
+            'change_note' => ['nullable', 'string', 'max:500'],
+        ]);
+        $workflow->review($request->user(), (int) $article->getKey(), $data['decision'], $data['change_note'] ?? null);
+
+        return to_route('newspaper.newsroom')->with('status', 'Editorial decision saved.');
+    }
+
+    public function schedule(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    {
+        $data = $request->validate(['publish_at' => ['required', 'date', 'after:now']]);
+        $workflow->schedule($request->user(), (int) $article->getKey(), now()->parse($data['publish_at']));
+
+        return to_route('newspaper.newsroom')->with('status', 'Article scheduled for publication.');
+    }
+
+    public function publish(Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    {
+        $workflow->publish(request()->user(), (int) $article->getKey());
+
+        return to_route('newspaper.newsroom')->with('status', 'Article published.');
+    }
+
+    public function archive(Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    {
+        $workflow->archive(request()->user(), (int) $article->getKey());
+
+        return to_route('newspaper.newsroom')->with('status', 'Article archived.');
+    }
+
+    private function validated(Request $request): array
+    {
+        $tenantId = app(\Universal\Core\Tenancy\TenantContext::class)->tenantId();
+
+        return $request->validate([
+            'section_id' => [
+                'required',
+                'integer',
+                Rule::exists('newspaper_sections', 'id')->where(fn ($query) => $query
+                    ->where('tenant_id', $tenantId)
+                    ->where('is_active', true)),
+            ],
+            'title' => ['required', 'string', 'max:220'],
+            'subtitle' => ['nullable', 'string', 'max:300'],
+            'excerpt' => ['nullable', 'string', 'max:10000'],
+            'body' => ['required', 'string', 'min:20', 'max:1000000'],
+            'seo_title' => ['nullable', 'string', 'max:220'],
+            'seo_description' => ['nullable', 'string', 'max:320'],
+            'is_featured' => ['sometimes', 'boolean'],
+            'comments_enabled' => ['sometimes', 'boolean'],
+        ]) + [
+            'is_featured' => $request->boolean('is_featured'),
+            'comments_enabled' => $request->boolean('comments_enabled', true),
+        ];
+    }
+
+    private function assertEditable(Article $article): void
+    {
+        if (! in_array($article->status, ['draft', 'rejected'], true)) {
+            throw new LogicException('Only draft or rejected articles can be edited.');
+        }
+    }
+
+    private function uniqueSlug(string $title, ?int $ignoreId = null): string
+    {
+        $base = Str::slug($title);
+        $base = $base !== '' ? $base : 'news';
+        $slug = Str::limit($base, 220, '');
+        $suffix = 1;
+
+        while (Article::withTrashed()
+            ->where('slug', $slug)
+            ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
+            ->exists()) {
+            $slug = Str::limit($base, 210, '').'-'.$suffix++;
+        }
+
+        return $slug;
+    }
+}
