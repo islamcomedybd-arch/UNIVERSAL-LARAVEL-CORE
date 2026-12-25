@@ -13,6 +13,9 @@ final class LicenseTokenVerifier
 
     public function verify(string $token, string $expectedProductId, string $currentDomain, ?int $now = null): LicenseGrant
     {
+        if (! extension_loaded('sodium')) {
+            throw new RuntimeException('The PHP sodium extension is required for license verification.');
+        }
         if (strlen($token) > 8192 || substr_count($token, '.') !== 1) {
             throw new RuntimeException('License token format is invalid.');
         }
