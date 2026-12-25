@@ -138,7 +138,7 @@ return new class extends Migration
                 }
 
                 if ($accessState !== $expected) {
-                    throw new \\RuntimeException(
+                    throw new RuntimeException(
                         "Cannot roll back tenant-scoped roles: same-name roles [{$name}] have different permissions or access state.",
                     );
                 }
@@ -162,7 +162,7 @@ return new class extends Migration
             }
 
             if (DB::table($table)->count() < count($rows)) {
-                throw new \\RuntimeException("Pivot data restoration failed for {$table}.");
+                throw new RuntimeException("Pivot data restoration failed for {$table}.");
             }
         }
     }
