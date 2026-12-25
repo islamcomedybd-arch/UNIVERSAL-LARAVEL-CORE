@@ -38,7 +38,7 @@ final class NewspaperNewsroomRoutesTest extends TestCase
 
         $this->app['router']->aliasMiddleware(
             'newspaper.tenant',
-            \\Universal\\Newspaper\\Http\\Middleware\\EnsureNewspaperTenant::class,
+            \Universal\Newspaper\Http\Middleware\EnsureNewspaperTenant::class,
         );
         $this->app['router']->aliasMiddleware(
             'newspaper.permission',
