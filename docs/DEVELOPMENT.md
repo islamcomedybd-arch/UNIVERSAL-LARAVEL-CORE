@@ -38,7 +38,7 @@ The default PHPUnit configuration uses an in-memory SQLite database. Production 
 
 ## Composer package development
 
-The first Core package is located at `packages/core/foundation` and is loaded through a Composer path repository. Core packages must remain independently testable and must not depend on product packages.
+The first Core package is located at `packages/core/foundation` and is loaded through a Composer path repository. Laravel package auto-discovery registers its service provider during Composer autoload generation. Core packages must remain independently testable and must not depend on product packages.
 
 ## Current limitations
 
