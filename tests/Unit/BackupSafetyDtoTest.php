@@ -17,15 +17,15 @@ final class BackupSafetyDtoTest extends TestCase
         new BackupRequest('tenant');
     }
 
-    public function test_restore_requires_maintenance_mode(): void
+    public function test_restore_authorization_requires_an_operator_and_reason(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        new RestoreAuthorization('42', 'disaster recovery', false, 'RESTORE:backup-id');
+        new RestoreAuthorization('', 'disaster recovery', 'RESTORE:backup-id');
     }
 
     public function test_restore_requires_exact_backup_confirmation_phrase(): void
     {
-        $authorization = new RestoreAuthorization('42', 'disaster recovery', true, 'RESTORE:backup-1');
+        $authorization = new RestoreAuthorization('42', 'disaster recovery', 'RESTORE:backup-1');
         self::assertTrue($authorization->confirms('backup-1'));
         self::assertFalse($authorization->confirms('backup-2'));
     }
