@@ -32,6 +32,7 @@ use Universal\Core\Tenancy\EnsureBranch;
 use Universal\Core\Tenancy\EnsureTenant;
 use Universal\Core\Tenancy\TenantContext;
 use Universal\Core\Tenancy\TenantLifecycleManager;
+use Universal\Core\Tenancy\TenantInvitationManager;
 
 final class CoreServiceProvider extends ServiceProvider
 {
@@ -44,6 +45,7 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(PlatformOperatorAccess::class);
         $this->app->singleton(PlatformOperatorManager::class);
         $this->app->scoped(TenantRoleManager::class);
+        $this->app->scoped(TenantInvitationManager::class);
         $this->app->singleton(TenantLifecycleManager::class);
         $this->app->singleton(ExtensionManifestValidator::class);
         $this->app->singleton(ExtensionManifestReader::class);
