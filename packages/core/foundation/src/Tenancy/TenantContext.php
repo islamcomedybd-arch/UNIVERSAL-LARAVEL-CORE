@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core\\Tenancy;
+namespace Universal\Core\Tenancy;
 
-use Illuminate\\Contracts\\Auth\\Authenticatable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use LogicException;
 
 final class TenantContext
