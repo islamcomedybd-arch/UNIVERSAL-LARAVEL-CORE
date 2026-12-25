@@ -42,7 +42,7 @@
                             @if ($article->subtitle)<div class="muted">{{ $article->subtitle }}</div>@endif
                         </td>
                         <td>{{ $article->section?->name ?? '—' }}</td>
-                        <td>{{ $article->author_id }}</td>
+                        <td>Reporter #{{ $article->author_id }}</td>
                         <td><span class="status">{{ $article->status }}</span></td>
                         <td>{{ $article->updated_at?->format('d M Y, H:i') }}</td>
                         <td>
