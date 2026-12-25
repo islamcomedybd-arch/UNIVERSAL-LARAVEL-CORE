@@ -14,6 +14,7 @@ return new class extends Migration
             $table->uuid('id')->primary();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
             $table->unsignedBigInteger('role_id');
+            $table->string('role_permissions_hash', 64);
             $table->string('email', 255);
             $table->string('token_hash', 64)->unique();
             $table->string('invited_by');
