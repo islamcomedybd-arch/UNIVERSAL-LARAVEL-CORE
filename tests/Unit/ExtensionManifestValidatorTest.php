@@ -22,6 +22,23 @@ final class ExtensionManifestValidatorTest extends TestCase
         self::assertSame('product', $manifest->type);
     }
 
+    public function test_newspaper_product_manifest_is_valid_and_has_no_product_dependencies(): void
+    {
+        $manifestPath = base_path('packages/products/newspaper/universal-extension.json');
+        self::assertFileExists($manifestPath);
+
+        $data = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+        $manifest = (new ExtensionManifestValidator())->validate($data);
+
+        self::assertSame('universal.newspaper', $manifest->id);
+        self::assertSame('product', $manifest->type);
+        self::assertSame([], $manifest->dependencies);
+        self::assertContains('newspaper.articles.publish', $manifest->permissions);
+        foreach ($manifest->migrations as $migration) {
+            self::assertFileExists(base_path('packages/products/newspaper/'.$migration));
+        }
+    }
+
     public function test_it_rejects_unknown_manifest_fields(): void
     {
         $this->expectException(InvalidArgumentException::class);
