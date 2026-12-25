@@ -13,7 +13,7 @@ An independent digital newspaper and editorial publishing product for Universal 
 
 ## Install boundary
 
-The package is registered through the Core product/extension registry. Its manifest declares the product migration path and permission identifiers. The current Core extension lifecycle records product discovery, installation and activation; automatic execution and rollback of product-owned migrations is a separate Core migration-runner capability and is not claimed by this package.
+The package declares its migration path in the product manifest and registers it with Laravel through `NewspaperServiceProvider::loadMigrationsFrom`. When installed as a Composer package with Laravel package discovery enabled, `php artisan migrate` runs the product migration. The Core signed-ZIP extension lifecycle remains staged/discovery-only until the shared product migration runner is implemented; uploading a ZIP does not execute code or run migrations.
 
 ## Editorial workflow boundary
 
@@ -58,3 +58,19 @@ The package also exposes `Universal\Newspaper\PublicSite\PublicNewsQuery` for pu
 Every public query requires an active tenant context and returns only records with `status = published`, a non-null `published_at` not later than the current time, and an active section. Article Eloquent global scopes continue to enforce tenant isolation. Page sizes and RSS limits are bounded to prevent unbounded result sets.
 
 This is a query service only: public HTTP routes, HTML templates, RSS XML serialization, canonical URL generation, sitemap generation, cache invalidation and search indexing remain separate integration tasks.
+
+
+## Newsroom web interface
+
+The Newspaper package registers its own web routes and Blade views through `NewspaperServiceProvider`. The authenticated newsroom is available under `/newsroom` after the product package is installed and discovered by Composer.
+
+- `GET /newsroom/select-tenant` lists only active tenant memberships for the signed-in user.
+- `POST /newsroom/select-tenant` validates membership and stores the selected tenant in the authenticated session.
+- `GET /newsroom` displays a tenant-scoped editorial desk with status filtering and permission-aware actions.
+- `GET/POST /newsroom/articles` creates drafts; `GET/PUT /newsroom/articles/{article}/edit` edits drafts and rejected stories.
+- Updates preserve the previous article content in the revision table.
+- Submit, review, schedule, publish and archive routes delegate to the permission-enforced workflow service.
+
+The package uses its own `newspaper.tenant` middleware for browser sessions because ordinary browser navigations cannot attach the Core API's `X-Tenant-ID` header. Each request revalidates the selected tenant's active membership before setting the scoped Core tenant context. Route permission middleware then checks the Core RBAC permission for the requested action.
+
+The web UI is a functional newsroom workspace, not a complete public newspaper website. Public tenant/domain resolution, public article pages, RSS XML output, sitemap, media upload integration, comments, ad inventory, subscription/paywall and multilingual UI remain future product work.
