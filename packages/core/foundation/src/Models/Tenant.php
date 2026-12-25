@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core\\Models;
+namespace Universal\Core\Models;
 
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Database\\Eloquent\\Relations\\HasMany;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 final class Tenant extends Model
 {
