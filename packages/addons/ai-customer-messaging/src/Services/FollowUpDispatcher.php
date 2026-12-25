@@ -63,6 +63,12 @@ final class FollowUpDispatcher
                     return null;
                 }
 
+                $channelSettings = json_decode($channel->settings ?? '[]', true) ?: [];
+                if (! (bool) ($channelSettings['follow_up_enabled'] ?? false)) {
+                    DB::table('ai_messaging_followups')->where('id', $id)->update(['status' => 'cancelled', 'updated_at' => now()]);
+                    return null;
+                }
+
                 DB::table('ai_messaging_followups')->where('id', $id)->update(['status' => 'processing', 'updated_at' => now()]);
 
                 return (object) ['followup' => $followUp, 'conversation' => $conversation, 'channel' => $channel];
