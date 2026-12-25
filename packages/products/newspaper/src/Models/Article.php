@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use LogicException;
+use Universal\Core\Tenancy\TenantContext;
 use Universal\Core\Concerns\BelongsToCoreTenant;
 
 final class Article extends Model
@@ -49,7 +51,14 @@ final class Article extends Model
 
     public function tags(): BelongsToMany
     {
+        $tenantId = app(TenantContext::class)->tenantId();
+
+        if ($tenantId === null) {
+            throw new LogicException('A tenant context is required to access newspaper article tags.');
+        }
+
         return $this->belongsToMany(Tag::class, 'newspaper_article_tag', 'article_id', 'tag_id')
-            ->withPivot('tenant_id');
+            ->withPivot('tenant_id')
+            ->withPivotValue('tenant_id', $tenantId);
     }
 }
