@@ -70,6 +70,16 @@ final class TenantLifecycleManagerTest extends TestCase
         $branch = $this->manager->createBranch($this->operator, (int) $tenant->id, 'Main Campus', 'MAIN');
 
         $this->manager->addMember($this->operator, (int) $tenant->id, (int) $member->id);
+        \\DB::table('user_tenants')
+            ->where('tenant_id', $tenant->id)
+            ->where('user_id', $member->id)
+            ->update(['status' => 'suspended']);
+        $this->manager->addMember($this->operator, (int) $tenant->id, (int) $member->id);
+        self::assertDatabaseHas('user_tenants', [
+            'tenant_id' => $tenant->id,
+            'user_id' => $member->id,
+            'status' => 'active',
+        ]);
         $this->manager->assignMemberToBranch(
             $this->operator,
             (int) $tenant->id,
