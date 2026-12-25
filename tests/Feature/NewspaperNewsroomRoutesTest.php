@@ -8,7 +8,6 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 use Universal\Core\Models\Tenant;
 
@@ -204,6 +203,23 @@ final class NewspaperNewsroomRoutesTest extends TestCase
             ->assertSessionHasErrors('section_id');
 
         self::assertDatabaseMissing('newspaper_articles', ['slug' => 'should-not-be-created']);
+    }
+
+    public function test_tenant_member_without_newsroom_permission_is_forbidden(): void
+    {
+        $viewer = User::factory()->create();
+        DB::table('user_tenants')->insert([
+            'tenant_id' => $this->tenant->id,
+            'user_id' => $viewer->id,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->actingAs($viewer)
+            ->withHeader('X-Tenant-ID', (string) $this->tenant->id)
+            ->get(route('newspaper.newsroom'))
+            ->assertForbidden();
     }
 
     public function test_unverified_user_cannot_access_newsroom(): void
