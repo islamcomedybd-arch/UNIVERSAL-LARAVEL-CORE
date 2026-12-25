@@ -57,11 +57,13 @@
                                     <form method="POST" action="{{ route('newspaper.articles.review', $article) }}">
                                         @csrf
                                         <input type="hidden" name="decision" value="approved">
+                                        <input type="text" name="change_note" maxlength="500" placeholder="Editor note (optional)" aria-label="Approval note">
                                         <button type="submit">Approve</button>
                                     </form>
                                     <form method="POST" action="{{ route('newspaper.articles.review', $article) }}">
                                         @csrf
                                         <input type="hidden" name="decision" value="rejected">
+                                        <input type="text" name="change_note" maxlength="500" placeholder="Reason (optional)" aria-label="Rejection note">
                                         <button class="danger" type="submit">Reject</button>
                                     </form>
                                 @endif
