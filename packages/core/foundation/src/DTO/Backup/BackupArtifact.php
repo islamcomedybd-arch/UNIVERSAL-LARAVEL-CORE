@@ -16,7 +16,7 @@ final readonly class BackupArtifact
         public string $scope,
         public array $metadata = [],
     ) {
-        if ($disk === '' || $path === '' || ! preg_match('/^[a-f0-9]{64}$/', $sha256) || $sizeBytes < 0) {
+        if ($disk === '' || $path === '' || ! preg_match('/^[a-f0-9]{64}$/', $sha256) || $sizeBytes < 1) {
             throw new InvalidArgumentException('Backup artifact metadata is invalid.');
         }
         if (! in_array($scope, ['full', 'tenant', 'product'], true)) {
