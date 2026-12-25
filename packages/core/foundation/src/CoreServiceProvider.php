@@ -20,6 +20,8 @@ use Universal\Core\Integrations\NotificationChannelRegistry;
 use Universal\Core\Licensing\LicenseTokenVerifier;
 use Universal\Core\Integrations\BackupDriverRegistry;
 use Universal\Core\Backup\BackupManager;
+use Universal\Core\Security\WebhookSignatureVerifier;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 
 final class CoreServiceProvider extends ServiceProvider
 {
@@ -39,6 +41,10 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationChannelRegistry::class);
         $this->app->singleton(BackupDriverRegistry::class);
         $this->app->scoped(BackupManager::class);
+        $this->app->singleton(WebhookSignatureVerifier::class, fn ($app) => new WebhookSignatureVerifier(
+            $app->make(CacheRepository::class),
+            (int) config('universal-core.security.webhook_timestamp_tolerance_seconds', 300),
+        ));
         $this->app->singleton(LicenseTokenVerifier::class, fn () => new LicenseTokenVerifier(
             (string) config('universal-core.licensing.public_key', ''),
         ));
