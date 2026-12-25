@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core\\Authorization;
+namespace Universal\Core\Authorization;
 
-use Illuminate\\Contracts\\Auth\\Authenticatable;
-use Illuminate\\Support\\Facades\\DB;
-use Universal\\Core\\Tenancy\\TenantContext;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\DB;
+use Universal\Core\Tenancy\TenantContext;
 
 final class CoreAccess
 {
