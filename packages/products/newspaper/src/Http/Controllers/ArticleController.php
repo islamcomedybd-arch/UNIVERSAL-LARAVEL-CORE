@@ -62,19 +62,22 @@ final class ArticleController
         $changeNote = $request->validate(['change_note' => ['nullable', 'string', 'max:500']])['change_note'] ?? null;
 
         DB::transaction(function () use ($article, $request, $data, $changeNote): void {
+            $lockedArticle = Article::query()->lockForUpdate()->findOrFail($article->getKey());
+            $this->assertEditable($lockedArticle);
+
             ArticleRevision::query()->create([
-                'article_id' => $article->getKey(),
+                'article_id' => $lockedArticle->getKey(),
                 'editor_id' => $request->user()->getAuthIdentifier(),
-                'title' => $article->title,
-                'subtitle' => $article->subtitle,
-                'excerpt' => $article->excerpt,
-                'body' => $article->body,
+                'title' => $lockedArticle->title,
+                'subtitle' => $lockedArticle->subtitle,
+                'excerpt' => $lockedArticle->excerpt,
+                'body' => $lockedArticle->body,
                 'change_note' => $changeNote,
             ]);
 
-            $article->update([
+            $lockedArticle->update([
                 ...$data,
-                'slug' => $this->uniqueSlug($data['title'], (int) $article->getKey()),
+                'slug' => $this->uniqueSlug($data['title'], (int) $lockedArticle->getKey()),
             ]);
         });
 
