@@ -224,6 +224,45 @@ final class TenantLifecycleManager
         });
     }
 
+    public function setBranchActive(
+        Authenticatable $actor,
+        int $tenantId,
+        int $branchId,
+        bool $active,
+    ): void {
+        $this->authorize($actor);
+
+        DB::transaction(function () use ($actor, $tenantId, $branchId, $active): void {
+            $tenant = Tenant::query()->whereKey($tenantId)->lockForUpdate()->first();
+            $branch = Branch::query()
+                ->whereKey($branchId)
+                ->where('tenant_id', $tenantId)
+                ->lockForUpdate()
+                ->first();
+
+            if ($tenant === null || $branch === null) {
+                throw new InvalidArgumentException('The branch does not belong to the requested tenant.');
+            }
+
+            if ($active && ! $tenant->is_active) {
+                throw new InvalidArgumentException('A branch cannot be activated while its tenant is suspended.');
+            }
+
+            if ((bool) $branch->is_active === $active) {
+                return;
+            }
+
+            $branch->forceFill(['is_active' => $active])->save();
+            $this->record(
+                $actor,
+                $active ? 'core.branch.activated' : 'core.branch.suspended',
+                'branch',
+                $branchId,
+                ['tenant_id' => $tenantId],
+            );
+        });
+    }
+
     public function setTenantActive(Authenticatable $actor, int $tenantId, bool $active): void
     {
         $this->authorize($actor);
