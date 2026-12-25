@@ -24,17 +24,17 @@ The product has no runtime dependency on another product. It uses only the share
 
 ## Editorial workflow service
 
-The package provides \`Universal\Newspaper\Editorial\EditorialWorkflowManager\`, registered by the product's own \`NewspaperServiceProvider\` (the Core provider does not depend on Newspaper).
+The package provides `Universal\Newspaper\Editorial\EditorialWorkflowManager`, registered by the product's own `NewspaperServiceProvider` (the Core provider does not depend on Newspaper).
 
 The workflow is permission checked against the active tenant context and records each transition in the Core audit log:
 
 | Action | Required permission | Allowed transition |
 |---|---|---|
-| Submit | \`newspaper.articles.submit\` | draft/rejected → submitted |
-| Review | \`newspaper.articles.review\` | submitted → approved/rejected |
-| Schedule | \`newspaper.articles.publish\` | approved → scheduled |
-| Publish | \`newspaper.articles.publish\` | approved/scheduled-due → published |
-| Archive | \`newspaper.articles.archive\` | published → archived |
+| Submit | `newspaper.articles.submit` | draft/rejected → submitted |
+| Review | `newspaper.articles.review` | submitted → approved/rejected |
+| Schedule | `newspaper.articles.publish` | approved → scheduled |
+| Publish | `newspaper.articles.publish` | approved/scheduled-due → published |
+| Archive | `newspaper.articles.archive` | published → archived |
 
 Authors can submit only their own articles. A different editor must review; authors cannot approve their own work. Scheduled articles cannot be published before their scheduled timestamp. Invalid transitions and missing permissions are rejected. Each operation locks the tenant-scoped article row and commits its state change and audit event transactionally.
 
@@ -53,8 +53,8 @@ The scheduled timestamp is enforced when publishing, but a scheduler/worker that
 
 ## Public publishing queries
 
-The package also exposes \`Universal\Newspaper\PublicSite\PublicNewsQuery\` for public read models. It is registered by the Newspaper provider and supports latest stories, featured stories, active-section filtering, title/subtitle/excerpt search, slug lookup and bounded RSS item collections.
+The package also exposes `Universal\Newspaper\PublicSite\PublicNewsQuery` for public read models. It is registered by the Newspaper provider and supports latest stories, featured stories, active-section filtering, title/subtitle/excerpt search, slug lookup and bounded RSS item collections.
 
-Every public query requires an active tenant context and returns only records with \`status = published\`, a non-null \`published_at\` not later than the current time, and an active section. Article Eloquent global scopes continue to enforce tenant isolation. Page sizes and RSS limits are bounded to prevent unbounded result sets.
+Every public query requires an active tenant context and returns only records with `status = published`, a non-null `published_at` not later than the current time, and an active section. Article Eloquent global scopes continue to enforce tenant isolation. Page sizes and RSS limits are bounded to prevent unbounded result sets.
 
 This is a query service only: public HTTP routes, HTML templates, RSS XML serialization, canonical URL generation, sitemap generation, cache invalidation and search indexing remain separate integration tasks.
