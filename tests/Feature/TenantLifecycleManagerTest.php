@@ -149,4 +149,13 @@ final class TenantLifecycleManagerTest extends TestCase
         $this->expectException(AuthorizationException::class);
         $this->manager->createTenant($unverified, 'Forbidden', 'forbidden', (int) $ordinaryUser->id);
     }
+    public function test_verified_non_operator_cannot_manage_tenants(): void
+    {
+        $ordinaryUser = User::factory()->create(['email_verified_at' => now()]);
+        $owner = User::factory()->create();
+
+        $this->expectException(AuthorizationException::class);
+        $this->manager->createTenant($ordinaryUser, 'Forbidden', 'forbidden', (int) $owner->id);
+    }
+
 }
