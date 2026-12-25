@@ -52,6 +52,7 @@ This repository now contains an initial Laravel 13 application scaffold and the 
 - [Roadmap and release gates](docs/ROADMAP.md)
 - [ADR 0001: Laravel and PHP baseline](docs/adr/0001-laravel-and-php-baseline.md)
 - [ADR 0002: Monorepo package topology](docs/adr/0002-monorepo-package-topology.md)
+- [Development setup](docs/DEVELOPMENT.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
