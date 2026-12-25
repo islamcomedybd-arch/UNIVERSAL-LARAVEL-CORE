@@ -6,6 +6,7 @@ namespace Universal\Newspaper;
 
 use Illuminate\Support\ServiceProvider;
 use Universal\Newspaper\Http\Middleware\EnsureNewspaperPermission;
+use Universal\Newspaper\Http\Middleware\EnsureNewspaperTenant;
 use Universal\Newspaper\Editorial\EditorialWorkflowManager;
 use Universal\Newspaper\PublicSite\PublicNewsQuery;
 
@@ -16,6 +17,7 @@ final class NewspaperServiceProvider extends ServiceProvider
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');
         $this->loadViewsFrom(__DIR__.'/../resources/views', 'newspaper');
         $this->app['router']->aliasMiddleware('newspaper.permission', EnsureNewspaperPermission::class);
+        $this->app['router']->aliasMiddleware('newspaper.tenant', EnsureNewspaperTenant::class);
     }
 
     public function register(): void
