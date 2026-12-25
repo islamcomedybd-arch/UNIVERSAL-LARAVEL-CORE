@@ -11,6 +11,7 @@ use Illuminate\Contracts\Auth\Guard;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Foundation\Application;
 use Mockery;
+use Mockery\Adapter\Phpunit\MockeryPHPUnitIntegration;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 use Universal\Core\Backup\BackupManager;
@@ -20,6 +21,8 @@ use Universal\Core\Tenancy\TenantContext;
 
 final class BackupManagerRestoreAuthorizationTest extends TestCase
 {
+    use MockeryPHPUnitIntegration;
+
     public function test_restore_rejects_when_application_is_not_actually_in_maintenance_mode(): void
     {
         $operator = Mockery::mock(Authenticatable::class);
