@@ -1,14 +1,3 @@
-# TOTP verification primitive
+## TOTP verification primitive
 
-The Core foundation provides `Universal\\Core\\Security\\TotpVerifier`, an RFC 6238 verifier using HMAC-SHA1, six-digit codes, and 30-second time steps. It accepts Base32 secrets containing at least 128 bits and uses constant-time comparison for candidate codes. The default clock-drift window is one time step on either side; callers may select 0–2 steps.
-
-This class is deliberately not a complete MFA feature. A host product must still implement encrypted-at-rest secret storage, secure enrollment and confirmation, recovery codes, login challenge/session enforcement, per-account and per-IP rate limiting, replay prevention, audit events, and account recovery procedures. Do not mark MFA enabled until the user confirms a valid code during enrollment. Never log secrets or submitted codes.
-
-Example:
-
-```php
-$valid = app(\\Universal\\Core\\Security\\TotpVerifier::class)
-    ->verify($encryptedSecretAfterDecryption, $submittedCode);
-```
-
-The verifier throws `InvalidArgumentException` for malformed or undersized secrets and for a configured window outside 0–2. Invalid code formats and timestamps return `false`.
+`Universal\\Core\\Security\\TotpVerifier` implements RFC 6238 using HMAC-SHA1, six-digit codes, 30-second steps, Base32 secrets of at least 128 bits, constant-time comparison, and a configurable drift window capped at two steps. This is only the cryptographic verifier, not complete MFA. The host app must add encrypted secret storage, confirmed enrollment, recovery codes, login challenge enforcement, rate limiting, replay prevention, and audit events. Never log secrets or submitted codes.
