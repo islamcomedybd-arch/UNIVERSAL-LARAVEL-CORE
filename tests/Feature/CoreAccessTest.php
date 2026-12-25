@@ -39,6 +39,13 @@ final class CoreAccessTest extends TestCase
             'role_id' => $roleId,
             'permission_id' => $permissionId,
         ]);
+        DB::table('user_tenants')->insert([
+            'tenant_id' => $firstTenant->id,
+            'user_id' => 100,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
         DB::table('role_user')->insert([
             'role_id' => $roleId,
             'user_id' => 100,
@@ -89,6 +96,16 @@ final class CoreAccessTest extends TestCase
         self::assertTrue($access->allows($user, 'orders.view'));
 
         $context->setTenant((int) $secondTenant->id, $user);
+        self::assertFalse($access->hasRole($user, 'manager'));
+        self::assertFalse($access->allows($user, 'orders.view'));
+
+        $context->setTenant((int) $firstTenant->id, $user);
+        DB::table('tenants')->where('id', $firstTenant->id)->update(['is_active' => false]);
+        self::assertFalse($access->hasRole($user, 'manager'));
+        self::assertFalse($access->allows($user, 'orders.view'));
+
+        DB::table('tenants')->where('id', $firstTenant->id)->update(['is_active' => true]);
+        DB::table('user_tenants')->where('tenant_id', $firstTenant->id)->where('user_id', 100)->update(['status' => 'suspended']);
         self::assertFalse($access->hasRole($user, 'manager'));
         self::assertFalse($access->allows($user, 'orders.view'));
     }
