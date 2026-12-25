@@ -49,9 +49,8 @@ final class NewspaperNewsroomRoutesTest extends TestCase
             dirname(__DIR__, 2).'/packages/products/newspaper/resources/views',
         );
 
-        if (! Route::has('newspaper.newsroom')) {
-            require dirname(__DIR__, 2).'/packages/products/newspaper/routes/web.php';
-        }
+        require dirname(__DIR__, 2).'/packages/products/newspaper/routes/web.php';
+        self::assertTrue(Route::has('newspaper.tenant.select.store'));
 
         $this->tenant = Tenant::query()->create(['name' => 'Newsroom UI', 'slug' => 'newsroom-ui']);
         $this->reporter = User::factory()->create();
