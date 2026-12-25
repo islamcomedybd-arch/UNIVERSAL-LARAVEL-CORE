@@ -8,6 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use LogicException;
@@ -58,20 +59,24 @@ final class ArticleController
         $this->assertEditable($article);
         $data = $this->validated($request);
 
-        ArticleRevision::query()->create([
-            'article_id' => $article->getKey(),
-            'editor_id' => $request->user()->getAuthIdentifier(),
-            'title' => $article->title,
-            'subtitle' => $article->subtitle,
-            'excerpt' => $article->excerpt,
-            'body' => $article->body,
-            'change_note' => $request->validate(['change_note' => ['nullable', 'string', 'max:500']])['change_note'] ?? null,
-        ]);
+        $changeNote = $request->validate(['change_note' => ['nullable', 'string', 'max:500']])['change_note'] ?? null;
 
-        $article->update([
-            ...$data,
-            'slug' => $this->uniqueSlug($data['title'], (int) $article->getKey()),
-        ]);
+        DB::transaction(function () use ($article, $request, $data, $changeNote): void {
+            ArticleRevision::query()->create([
+                'article_id' => $article->getKey(),
+                'editor_id' => $request->user()->getAuthIdentifier(),
+                'title' => $article->title,
+                'subtitle' => $article->subtitle,
+                'excerpt' => $article->excerpt,
+                'body' => $article->body,
+                'change_note' => $changeNote,
+            ]);
+
+            $article->update([
+                ...$data,
+                'slug' => $this->uniqueSlug($data['title'], (int) $article->getKey()),
+            ]);
+        });
 
         return to_route('newspaper.articles.edit', $article)->with('status', 'Article updated and previous content saved as a revision.');
     }
