@@ -25,6 +25,8 @@ final class ChannelConfigurationManager
             throw new InvalidArgumentException('A valid tenant, provider, label and 32-character webhook secret are required.');
         }
 
+        $settings['ai_enabled'] = (bool) ($settings['ai_enabled'] ?? false);
+        $settings['follow_up_enabled'] = (bool) ($settings['follow_up_enabled'] ?? false);
         $credentials['webhook_secret'] = $webhookSecret;
         $ciphertext = encrypt(json_encode($credentials, JSON_THROW_ON_ERROR));
         $now = now();
