@@ -1,6 +1,6 @@
 # Tenant lifecycle operations
 
-The Core foundation exposes `Universal\\Core\\Tenancy\\TenantLifecycleManager` for platform-level tenant and branch provisioning. The manager is registered by `CoreServiceProvider`.
+The Core foundation exposes `Universal\Core\Tenancy\TenantLifecycleManager` for platform-level tenant and branch provisioning. The manager is registered by `CoreServiceProvider`.
 
 Every operation requires an authenticated actor that implements Laravel's `MustVerifyEmail` contract, has a verified email address, and is present in `core_platform_operators`. Tenant and branch operations are transactional and emit Core audit events.
 
