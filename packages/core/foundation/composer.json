@@ -1,0 +1,23 @@
+{
+    "name": "universal/core-foundation",
+    "description": "Framework-agnostic contracts and Laravel integration for Universal Laravel Core.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.3",
+        "illuminate/support": "^13.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Universal\\Core\\": "src/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Universal\\Core\\CoreServiceProvider"
+            ]
+        }
+    },
+    "version": "0.1.0"
+}
