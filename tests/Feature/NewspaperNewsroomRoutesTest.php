@@ -12,6 +12,8 @@ use Tests\TestCase;
 use Universal\Core\Models\Tenant;
 
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Http/Middleware/EnsureNewspaperPermission.php';
+require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Http/Middleware/EnsureNewspaperTenant.php';
+require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Http/Controllers/TenantSelectionController.php';
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Section.php';
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/Article.php';
 require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Models/ArticleRevision.php';
@@ -34,6 +36,10 @@ final class NewspaperNewsroomRoutesTest extends TestCase
     {
         parent::setUp();
 
+        $this->app['router']->aliasMiddleware(
+            'newspaper.tenant',
+            \\Universal\\Newspaper\\Http\\Middleware\\EnsureNewspaperTenant::class,
+        );
         $this->app['router']->aliasMiddleware(
             'newspaper.permission',
             \Universal\Newspaper\Http\Middleware\EnsureNewspaperPermission::class,
@@ -111,16 +117,15 @@ final class NewspaperNewsroomRoutesTest extends TestCase
 
     public function test_reporter_can_open_newsroom_and_create_a_tenant_scoped_draft(): void
     {
-        $headers = ['X-Tenant-ID' => (string) $this->tenant->id];
-
         $this->actingAs($this->reporter)
-            ->withHeaders($headers)
-            ->get(route('newspaper.newsroom'))
+            ->post(route('newspaper.tenant.select.store'), ['tenant_id' => $this->tenant->id])
+            ->assertRedirect(route('newspaper.newsroom'));
+
+        $this->get(route('newspaper.newsroom'))
             ->assertOk()
             ->assertSee('Editorial desk');
 
-        $this->withHeaders($headers)
-            ->post(route('newspaper.articles.store'), [
+        $this->post(route('newspaper.articles.store'), [
                 'section_id' => $this->sectionId,
                 'title' => 'A new local headline',
                 'subtitle' => 'Newsroom test',
@@ -158,8 +163,10 @@ final class NewspaperNewsroomRoutesTest extends TestCase
         ]);
 
         $this->actingAs($this->reporter)
-            ->withHeader('X-Tenant-ID', (string) $this->tenant->id)
-            ->put(route('newspaper.articles.update', $articleId), [
+            ->post(route('newspaper.tenant.select.store'), ['tenant_id' => $this->tenant->id])
+            ->assertRedirect(route('newspaper.newsroom'));
+
+        $this->put(route('newspaper.articles.update', $articleId), [
                 'section_id' => $this->sectionId,
                 'title' => 'Updated headline',
                 'excerpt' => 'Updated summary.',
@@ -194,8 +201,10 @@ final class NewspaperNewsroomRoutesTest extends TestCase
         ]);
 
         $this->actingAs($this->reporter)
-            ->withHeader('X-Tenant-ID', (string) $this->tenant->id)
-            ->post(route('newspaper.articles.store'), [
+            ->post(route('newspaper.tenant.select.store'), ['tenant_id' => $this->tenant->id])
+            ->assertRedirect(route('newspaper.newsroom'));
+
+        $this->post(route('newspaper.articles.store'), [
                 'section_id' => $otherSectionId,
                 'title' => 'Should not be created',
                 'body' => str_repeat('This article should be rejected. ', 3),
@@ -217,8 +226,10 @@ final class NewspaperNewsroomRoutesTest extends TestCase
         ]);
 
         $this->actingAs($viewer)
-            ->withHeader('X-Tenant-ID', (string) $this->tenant->id)
-            ->get(route('newspaper.newsroom'))
+            ->post(route('newspaper.tenant.select.store'), ['tenant_id' => $this->tenant->id])
+            ->assertRedirect(route('newspaper.newsroom'));
+
+        $this->get(route('newspaper.newsroom'))
             ->assertForbidden();
     }
 
@@ -234,7 +245,6 @@ final class NewspaperNewsroomRoutesTest extends TestCase
         ]);
 
         $this->actingAs($unverified)
-            ->withHeader('X-Tenant-ID', (string) $this->tenant->id)
             ->get(route('newspaper.newsroom'))
             ->assertRedirect(route('verification.notice'));
     }
