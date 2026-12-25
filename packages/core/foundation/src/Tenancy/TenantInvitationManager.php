@@ -59,20 +59,27 @@ final class TenantInvitationManager
             ->where('permission_role.role_id', $roleId)
             ->pluck('permissions.name');
 
-        foreach ($permissionNames as $permissionName) {
-            if (! $this->access->allows($actor, (string) $permissionName)) {
+        $normalizedPermissions = $permissionNames->map(static fn ($name): string => (string) $name)
+            ->sort()
+            ->values()
+            ->all();
+
+        foreach ($normalizedPermissions as $permissionName) {
+            if (! $this->access->allows($actor, $permissionName)) {
                 throw new AuthorizationException('The inviter cannot assign a role containing permissions they do not hold.');
             }
         }
 
+        $permissionsHash = hash('sha256', json_encode($normalizedPermissions, JSON_THROW_ON_ERROR));
         $token = bin2hex(random_bytes(32));
         $id = (string) Str::uuid();
 
-        DB::transaction(function () use ($actor, $email, $roleId, $expiry, $token, $id, $tenantId): void {
+        DB::transaction(function () use ($actor, $email, $roleId, $expiry, $token, $id, $tenantId, $permissionsHash): void {
             DB::table('core_tenant_invitations')->insert([
                 'id' => $id,
                 'tenant_id' => $tenantId,
                 'role_id' => $roleId,
+                'role_permissions_hash' => $permissionsHash,
                 'email' => $email,
                 'token_hash' => hash('sha256', $token),
                 'invited_by' => (string) $actor->getAuthIdentifier(),
@@ -139,6 +146,20 @@ final class TenantInvitationManager
                 throw new InvalidArgumentException('The invited tenant or role is no longer active.');
             }
 
+            $currentPermissions = DB::table('permission_role')
+                ->join('permissions', 'permissions.id', '=', 'permission_role.permission_id')
+                ->where('permission_role.role_id', $invitation->role_id)
+                ->pluck('permissions.name')
+                ->map(static fn ($name): string => (string) $name)
+                ->sort()
+                ->values()
+                ->all();
+
+            $currentPermissionsHash = hash('sha256', json_encode($currentPermissions, JSON_THROW_ON_ERROR));
+            if (! hash_equals((string) $invitation->role_permissions_hash, $currentPermissionsHash)) {
+                throw new InvalidArgumentException('The invited role permissions changed; request a new invitation.');
+            }
+
             $membership = DB::table('user_tenants')
                 ->where('tenant_id', $invitation->tenant_id)
                 ->where('user_id', $invitee->getAuthIdentifier())
@@ -154,10 +175,7 @@ final class TenantInvitationManager
                     'updated_at' => now(),
                 ]);
             } elseif ($membership->status !== 'active') {
-                DB::table('user_tenants')
-                    ->where('tenant_id', $invitation->tenant_id)
-                    ->where('user_id', $invitee->getAuthIdentifier())
-                    ->update(['status' => 'active', 'updated_at' => now()]);
+                throw new AuthorizationException('A suspended tenant membership must be reactivated by a tenant administrator before accepting invitations.');
             }
 
             DB::table('role_user')->insertOrIgnore([
