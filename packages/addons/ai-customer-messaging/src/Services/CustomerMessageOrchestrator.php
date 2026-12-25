@@ -117,8 +117,19 @@ final class CustomerMessageOrchestrator
             return ['status' => 'duplicate'];
         }
 
-        if (! (bool) config('ai-messaging.enabled', false)) {
-            return ['status' => 'queued_for_human', 'conversation_id' => $conversationId];
+        $channel = DB::table('ai_messaging_channels')
+            ->where('id', $incoming->channelId)
+            ->where('tenant_id', $incoming->tenantId)
+            ->where('is_enabled', true)
+            ->first();
+
+        if ($channel === null) {
+            return ['status' => 'channel_disabled', 'conversation_id' => $conversationId];
+        }
+
+        $channelSettings = json_decode($channel->settings ?? '[]', true) ?: [];
+        if (! (bool) config('ai-messaging.enabled', false) || ! (bool) ($channelSettings['ai_enabled'] ?? false)) {
+            return ['status' => 'automation_disabled', 'conversation_id' => $conversationId];
         }
 
         $claimed = DB::table('ai_messaging_conversations')
@@ -151,17 +162,6 @@ final class CustomerMessageOrchestrator
             if ($recentAiReplies >= (int) config('ai-messaging.automation.max_ai_replies_per_conversation_per_hour', 30)) {
                 $this->releaseClaim($incoming->tenantId, $conversationId);
                 return ['status' => 'rate_limited', 'conversation_id' => $conversationId];
-            }
-
-            $channel = DB::table('ai_messaging_channels')
-                ->where('id', $incoming->channelId)
-                ->where('tenant_id', $incoming->tenantId)
-                ->where('is_enabled', true)
-                ->first();
-
-            if ($channel === null) {
-                $this->releaseClaim($incoming->tenantId, $conversationId);
-                return ['status' => 'channel_disabled', 'conversation_id' => $conversationId];
             }
 
             $history = DB::table('ai_messaging_messages')
@@ -197,7 +197,7 @@ final class CustomerMessageOrchestrator
             $settings = json_decode($channel->settings ?? '[]', true) ?: [];
             $providerMessageId = $adapter->send($incoming->contactId, new OutboundMessage($reply), $credentials, $settings);
 
-            DB::transaction(function () use ($incoming, $conversationId, $providerMessageId, $reply, $conversation): void {
+            DB::transaction(function () use ($incoming, $conversationId, $providerMessageId, $reply, $conversation, $channelSettings): void {
                 DB::table('ai_messaging_messages')->insert([
                     'tenant_id' => $incoming->tenantId,
                     'conversation_id' => $conversationId,
@@ -218,7 +218,7 @@ final class CustomerMessageOrchestrator
                         'updated_at' => now(),
                     ]);
 
-                if ((bool) $conversation->follow_up_opt_in) {
+                if ((bool) $conversation->follow_up_opt_in && (bool) ($channelSettings['follow_up_enabled'] ?? false)) {
                     $this->scheduleFollowUp($incoming->tenantId, $conversationId);
                 }
             }, 3);
