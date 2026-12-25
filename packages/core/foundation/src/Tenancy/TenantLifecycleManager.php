@@ -61,7 +61,7 @@ final class TenantLifecycleManager
                 'updated_at' => now(),
             ]);
 
-            $permissionId = DB::table('permissions')->insertOrIgnore([
+            DB::table('permissions')->insertOrIgnore([
                 'name' => 'core.rbac.manage',
                 'label' => 'Manage tenant roles and permissions',
                 'group' => 'core',
