@@ -48,8 +48,8 @@
             </div>
 
             <div class="grid">
-                <label><input type="checkbox" name="is_featured" value="1" style="width:auto" @checked(old('is_featured', $article->is_featured))> Feature this article</label>
-                <label><input type="checkbox" name="comments_enabled" value="1" style="width:auto" @checked(old('comments_enabled', $article->exists ? $article->comments_enabled : true))> Allow comments</label>
+                <label><input type="hidden" name="is_featured" value="0"><input type="checkbox" name="is_featured" value="1" style="width:auto" @checked(old('is_featured', $article->is_featured))> Feature this article</label>
+                <label><input type="hidden" name="comments_enabled" value="0"><input type="checkbox" name="comments_enabled" value="1" style="width:auto" @checked(old('comments_enabled', $article->exists ? $article->comments_enabled : true))> Allow comments</label>
             </div>
 
             @if ($editing)
