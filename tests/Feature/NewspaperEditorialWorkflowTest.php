@@ -9,6 +9,7 @@ use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\QueryException;
 use InvalidArgumentException;
 use LogicException;
 use Tests\TestCase;
@@ -164,6 +165,70 @@ final class NewspaperEditorialWorkflowTest extends TestCase
             'tag_id' => $tag->getKey(),
         ]);
         self::assertSame(1, $article->tags()->count());
+    }
+
+    public function test_database_rejects_an_article_author_from_another_tenant(): void
+    {
+        $otherTenantId = DB::table('tenants')->insertGetId([
+            'name' => 'Other Newsroom',
+            'slug' => 'other-newsroom',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('user_tenants')->insert([
+            'tenant_id' => $otherTenantId,
+            'user_id' => 2201,
+            'status' => 'active',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $sectionId = (int) DB::table('newspaper_articles')->where('id', $this->articleId)->value('section_id');
+
+        $this->expectException(QueryException::class);
+        DB::table('newspaper_articles')->insert([
+            'tenant_id' => $this->tenantId,
+            'section_id' => $sectionId,
+            'author_id' => 2201,
+            'title' => 'Cross-tenant author',
+            'slug' => 'cross-tenant-author',
+            'body' => 'This insert must be rejected by the composite membership foreign key.',
+            'status' => 'draft',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_database_rejects_an_article_section_from_another_tenant(): void
+    {
+        $otherTenantId = DB::table('tenants')->insertGetId([
+            'name' => 'Second Newsroom',
+            'slug' => 'second-newsroom',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $otherSectionId = DB::table('newspaper_sections')->insertGetId([
+            'tenant_id' => $otherTenantId,
+            'name' => 'Foreign Section',
+            'slug' => 'foreign-section',
+            'is_active' => true,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $this->expectException(QueryException::class);
+        DB::table('newspaper_articles')->insert([
+            'tenant_id' => $this->tenantId,
+            'section_id' => $otherSectionId,
+            'author_id' => $this->authorId,
+            'title' => 'Cross-tenant section',
+            'slug' => 'cross-tenant-section',
+            'body' => 'This insert must be rejected by the composite section foreign key.',
+            'status' => 'draft',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
     }
 
     public function test_actor_without_editorial_permission_cannot_submit(): void
