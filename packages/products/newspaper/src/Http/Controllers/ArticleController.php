@@ -7,9 +7,9 @@ namespace Universal\Newspaper\Http\Controllers;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use LogicException;
 use Universal\Newspaper\Editorial\EditorialWorkflowManager;
 use Universal\Newspaper\Models\Article;
@@ -95,7 +95,7 @@ final class ArticleController
     public function schedule(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
     {
         $data = $request->validate(['publish_at' => ['required', 'date', 'after:now']]);
-        $workflow->schedule($request->user(), (int) $article->getKey(), now()->parse($data['publish_at']));
+        $workflow->schedule($request->user(), (int) $article->getKey(), Carbon::parse($data['publish_at']));
 
         return to_route('newspaper.newsroom')->with('status', 'Article scheduled for publication.');
     }
@@ -118,7 +118,7 @@ final class ArticleController
     {
         $tenantId = app(\Universal\Core\Tenancy\TenantContext::class)->tenantId();
 
-        return $request->validate([
+        $data = $request->validate([
             'section_id' => [
                 'required',
                 'integer',
@@ -134,10 +134,12 @@ final class ArticleController
             'seo_description' => ['nullable', 'string', 'max:320'],
             'is_featured' => ['sometimes', 'boolean'],
             'comments_enabled' => ['sometimes', 'boolean'],
-        ]) + [
+        ]);
+
+        return array_merge($data, [
             'is_featured' => $request->boolean('is_featured'),
             'comments_enabled' => $request->boolean('comments_enabled', true),
-        ];
+        ]);
     }
 
     private function assertEditable(Article $article): void
@@ -156,7 +158,7 @@ final class ArticleController
 
         while (Article::withTrashed()
             ->where('slug', $slug)
-            ->when($ignoreId !== null, fn ($query) => $query->whereKeyNot($ignoreId))
+            ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
             ->exists()) {
             $slug = Str::limit($base, 210, '').'-'.$suffix++;
         }
