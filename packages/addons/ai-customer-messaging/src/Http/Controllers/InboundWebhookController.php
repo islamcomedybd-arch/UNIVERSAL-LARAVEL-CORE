@@ -52,6 +52,7 @@ final class InboundWebhookController
             'message_id' => ['nullable', 'string', 'max:190'],
             'customer_name' => ['nullable', 'string', 'max:190'],
             'follow_up_opt_in' => ['sometimes', 'boolean'],
+            'follow_up_opt_out' => ['sometimes', 'boolean'],
         ]);
 
         $result = $orchestrator->receive(new InboundMessage(
@@ -62,6 +63,7 @@ final class InboundWebhookController
             $data['message_id'] ?? null,
             $data['customer_name'] ?? null,
             (bool) ($data['follow_up_opt_in'] ?? false),
+            (bool) ($data['follow_up_opt_out'] ?? false),
         ));
 
         return response()->json($result, Response::HTTP_ACCEPTED);
