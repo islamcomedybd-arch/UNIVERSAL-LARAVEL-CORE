@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core;
+namespace Universal\Core;
 
-use Illuminate\\Support\\ServiceProvider;
+use Illuminate\Support\ServiceProvider;
 
 final class CoreServiceProvider extends ServiceProvider
 {
