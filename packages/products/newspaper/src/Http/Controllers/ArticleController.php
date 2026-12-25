@@ -74,9 +74,9 @@ final class ArticleController
         return to_route('newspaper.articles.edit', $article)->with('status', 'Article updated and previous content saved as a revision.');
     }
 
-    public function submit(Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    public function submit(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
     {
-        $workflow->submit(request()->user(), (int) $article->getKey());
+        $workflow->submit($request->user(), (int) $article->getKey());
 
         return to_route('newspaper.newsroom')->with('status', 'Article submitted to the editor.');
     }
@@ -100,16 +100,16 @@ final class ArticleController
         return to_route('newspaper.newsroom')->with('status', 'Article scheduled for publication.');
     }
 
-    public function publish(Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    public function publish(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
     {
-        $workflow->publish(request()->user(), (int) $article->getKey());
+        $workflow->publish($request->user(), (int) $article->getKey());
 
         return to_route('newspaper.newsroom')->with('status', 'Article published.');
     }
 
-    public function archive(Article $article, EditorialWorkflowManager $workflow): RedirectResponse
+    public function archive(Request $request, Article $article, EditorialWorkflowManager $workflow): RedirectResponse
     {
-        $workflow->archive(request()->user(), (int) $article->getKey());
+        $workflow->archive($request->user(), (int) $article->getKey());
 
         return to_route('newspaper.newsroom')->with('status', 'Article archived.');
     }
