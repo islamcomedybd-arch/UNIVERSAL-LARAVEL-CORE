@@ -15,6 +15,8 @@ use Tests\TestCase;
 use Universal\Core\Tenancy\TenantContext;
 use Universal\Newspaper\Editorial\EditorialWorkflowManager;
 
+require_once dirname(__DIR__, 2).'/packages/products/newspaper/src/Editorial/EditorialWorkflowManager.php';
+
 final class NewspaperEditorialWorkflowTest extends TestCase
 {
     use RefreshDatabase;
