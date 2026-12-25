@@ -2,12 +2,12 @@
 
 declare(strict_types=1);
 
-namespace Tests\\Unit;
+namespace Tests\Unit;
 
-use Illuminate\\Contracts\\Auth\\Authenticatable;
+use Illuminate\Contracts\Auth\Authenticatable;
 use LogicException;
-use PHPUnit\\Framework\\TestCase;
-use Universal\\Core\\Tenancy\\TenantContext;
+use PHPUnit\Framework\TestCase;
+use Universal\Core\Tenancy\TenantContext;
 
 final class TenantContextTest extends TestCase
 {
