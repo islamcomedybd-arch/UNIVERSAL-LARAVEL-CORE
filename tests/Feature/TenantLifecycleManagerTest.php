@@ -121,6 +121,19 @@ final class TenantLifecycleManagerTest extends TestCase
         self::assertDatabaseHas('branches', ['id' => $branch->id, 'is_active' => false]);
 
         try {
+            $this->manager->setBranchActive($this->operator, (int) $tenant->id, (int) $branch->id, true);
+            self::fail('A branch must not be reactivated while its tenant is suspended.');
+        } catch (InvalidArgumentException) {
+            self::assertDatabaseHas('branches', ['id' => $branch->id, 'is_active' => false]);
+        }
+
+        $this->manager->setTenantActive($this->operator, (int) $tenant->id, true);
+        $this->manager->setBranchActive($this->operator, (int) $tenant->id, (int) $branch->id, true);
+        self::assertDatabaseHas('branches', ['id' => $branch->id, 'is_active' => true]);
+
+        $this->manager->setTenantActive($this->operator, (int) $tenant->id, false);
+
+        try {
             $this->manager->createBranch($this->operator, (int) $tenant->id, 'Second Campus', 'SECOND');
             self::fail('A suspended tenant must not receive new branches.');
         } catch (InvalidArgumentException) {
