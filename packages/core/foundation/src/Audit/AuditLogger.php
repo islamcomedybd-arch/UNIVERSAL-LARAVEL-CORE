@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Universal\Core\Audit;
 
 use Illuminate\Http\Request;
+use InvalidArgumentException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Universal\Core\Tenancy\TenantContext;
