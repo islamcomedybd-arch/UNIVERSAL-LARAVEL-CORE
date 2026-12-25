@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Universal\\Core\\Models;
+namespace Universal\Core\Models;
 
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Database\\Eloquent\\Relations\\BelongsTo;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 final class Branch extends Model
 {
