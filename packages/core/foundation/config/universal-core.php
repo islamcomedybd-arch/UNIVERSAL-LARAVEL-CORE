@@ -13,6 +13,11 @@ return [
     | extension manager. Upload directories must never be executed directly.
     |
     */
+    'integrations' => [
+        'payments' => [],
+        'notifications' => [],
+    ],
+
     'extensions' => [
         'paths' => [
             base_path('packages'),

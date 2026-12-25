@@ -15,6 +15,8 @@ use Universal\Core\Tenancy\TenantContext;
 use Universal\Core\Products\ProductManager;
 use Universal\Core\Audit\AuditLogger;
 use Universal\Core\Audit\AuditPayloadSanitizer;
+use Universal\Core\Integrations\PaymentGatewayRegistry;
+use Universal\Core\Integrations\NotificationChannelRegistry;
 
 final class CoreServiceProvider extends ServiceProvider
 {
@@ -30,6 +32,8 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(ProductManager::class);
         $this->app->singleton(AuditPayloadSanitizer::class);
         $this->app->scoped(AuditLogger::class);
+        $this->app->singleton(PaymentGatewayRegistry::class);
+        $this->app->singleton(NotificationChannelRegistry::class);
     }
 
     public function boot(): void
