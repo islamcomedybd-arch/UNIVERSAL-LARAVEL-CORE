@@ -13,6 +13,8 @@ use Universal\Core\Authorization\PlatformOperatorAccess;
 use Universal\Core\Authorization\PlatformOperatorManager;
 use Universal\Core\Authorization\TenantRoleManager;
 use Universal\Core\Backup\BackupManager;
+use Universal\Core\Security\WebhookSignatureVerifier;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Universal\Core\Extensions\ExtensionArchiveInstaller;
 use Universal\Core\Extensions\ExtensionArtifactVerifier;
 use Universal\Core\Extensions\ExtensionManager;
@@ -54,6 +56,10 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->singleton(NotificationChannelRegistry::class);
         $this->app->singleton(BackupDriverRegistry::class);
         $this->app->scoped(BackupManager::class);
+        $this->app->singleton(WebhookSignatureVerifier::class, fn ($app) => new WebhookSignatureVerifier(
+            $app->make(CacheRepository::class),
+            (int) config('universal-core.security.webhook_timestamp_tolerance_seconds', 300),
+        ));
         $this->app->singleton(DeploymentMode::class, fn (): DeploymentMode => DeploymentMode::from(
             (string) config('universal-core.deployment.mode'),
         ));
