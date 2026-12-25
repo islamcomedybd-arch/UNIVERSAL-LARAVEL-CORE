@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Universal\Core;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Support\Facades\Gate;
 use Universal\Core\Audit\AuditLogger;
 use Universal\Core\Audit\AuditPayloadSanitizer;
 use Universal\Core\Authorization\CoreAccess;
@@ -81,5 +83,11 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app['router']->aliasMiddleware('core.tenant', EnsureTenant::class);
         $this->app['router']->aliasMiddleware('core.branch', EnsureBranch::class);
         $this->app['router']->aliasMiddleware('core.operator', EnsurePlatformOperator::class);
+
+        Gate::define('core.backups.restore', function ($user): bool {
+            return $user instanceof MustVerifyEmail
+                && $user->hasVerifiedEmail()
+                && $this->app->make(PlatformOperatorAccess::class)->allows($user);
+        });
     }
 }

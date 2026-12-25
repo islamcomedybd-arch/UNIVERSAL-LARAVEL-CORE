@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use LogicException;
 use Tests\TestCase;
@@ -131,4 +132,22 @@ final class PlatformOperatorAccessTest extends TestCase
             ])
             ->assertSessionHasErrors('archive');
     }
+    public function test_backup_restore_gate_ability_is_limited_to_verified_platform_operators(): void
+    {
+        $member = User::factory()->create();
+        $operator = User::factory()->create();
+        app(PlatformOperatorManager::class)->grant($operator);
+
+        $unverifiedOperator = User::factory()->unverified()->create();
+        DB::table('core_platform_operators')->insert([
+            'user_id' => $unverifiedOperator->id,
+            'granted_by' => null,
+            'created_at' => now(),
+        ]);
+
+        self::assertFalse(Gate::forUser($member)->allows('core.backups.restore', ['backup-1']));
+        self::assertTrue(Gate::forUser($operator)->allows('core.backups.restore', ['backup-1']));
+        self::assertFalse(Gate::forUser($unverifiedOperator)->allows('core.backups.restore', ['backup-1']));
+    }
+
 }
