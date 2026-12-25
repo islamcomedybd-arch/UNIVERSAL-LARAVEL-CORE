@@ -45,9 +45,10 @@
 ## Phase 4 — Extension manager
 
 - [x] Metadata manifest schema and validator.
-- [ ] Dependency resolver and cycle detection.
+- [x] Dependency compatibility checks and cycle detection.
 - [x] Metadata-only register/install/enable/disable/uninstall transitions.
-- [ ] Trusted runtime registration and install/upgrade/uninstall execution.
+- [x] Signed ZIP verification, bounded private extraction, and metadata registration without executing package code.
+- [ ] Trusted runtime registration, migration execution, and install/upgrade rollback.
 - [ ] Migration registry, locking, rollback/recovery, and audit events.
 - [ ] Extension settings and navigation/permission registration.
 

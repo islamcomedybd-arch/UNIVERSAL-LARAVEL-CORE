@@ -4,7 +4,7 @@
 
 - PHP 8.3 or newer within the Laravel 13 supported range
 - Composer 2
-- Required PHP extensions: Ctype, cURL, DOM, Fileinfo, Filter, Hash, Mbstring, OpenSSL, PCRE, PDO, Session, Tokenizer, and XML
+- Required PHP extensions: Ctype, cURL, DOM, Fileinfo, Filter, Hash, Mbstring, OpenSSL, PCRE, PDO, Session, Sodium, Tokenizer, XML, and Zip
 - SQLite for the default local test configuration, or MySQL for local integration testing
 
 ## Install

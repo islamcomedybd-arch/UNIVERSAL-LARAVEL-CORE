@@ -10,6 +10,8 @@ use Universal\Core\Audit\AuditPayloadSanitizer;
 use Universal\Core\Authorization\CoreAccess;
 use Universal\Core\Authorization\TenantRoleManager;
 use Universal\Core\Backup\BackupManager;
+use Universal\Core\Extensions\ExtensionArchiveInstaller;
+use Universal\Core\Extensions\ExtensionArtifactVerifier;
 use Universal\Core\Extensions\ExtensionManager;
 use Universal\Core\Extensions\ExtensionManifestReader;
 use Universal\Core\Extensions\ExtensionManifestValidator;
@@ -34,6 +36,11 @@ final class CoreServiceProvider extends ServiceProvider
         $this->app->scoped(TenantRoleManager::class);
         $this->app->singleton(ExtensionManifestValidator::class);
         $this->app->singleton(ExtensionManifestReader::class);
+        $this->app->singleton(ExtensionArchiveInstaller::class);
+        $this->app->singleton(ExtensionArtifactVerifier::class, fn (): ExtensionArtifactVerifier => new ExtensionArtifactVerifier(
+            (array) config('universal-core.extensions.public_keys', []),
+            (int) config('universal-core.extensions.maximum_artifact_bytes', 52428800),
+        ));
         $this->app->singleton(ExtensionManager::class);
         $this->app->singleton(ProductManager::class);
         $this->app->singleton(AuditPayloadSanitizer::class);
