@@ -52,3 +52,15 @@ Only configured exact origins are allowed; wildcard origins and credentialed COR
 ```
 
 The browser client uses a Shadow DOM, text-only message rendering, a session-scoped visitor ID, signed visitor sessions and four-second polling. It has no third-party JavaScript dependencies. A dedicated visual theming/customization UI, WebSocket broadcasting, attachment uploads, CAPTCHA/bot scoring and production load testing are not included yet. Polling is used for message retrieval.
+
+
+## Native provider webhooks
+
+Native callbacks are available at `/api/ai-messaging/channels/{channel}/provider-webhook`.
+
+- **Meta Messenger, Instagram and WhatsApp:** configure encrypted channel credentials `app_secret` and `webhook_verify_token`. Meta's GET subscription handshake checks `hub.mode`, `hub.verify_token` and returns `hub.challenge`. POST callbacks must include a valid `X-Hub-Signature-256` HMAC-SHA256 signature over the exact raw request body. Configure `page_id`, `instagram_business_account_id` or `phone_number_id` to enforce account matching.
+- **Telegram:** configure encrypted `telegram_webhook_secret` separately from the bot token. POST callbacks must include the matching `X-Telegram-Bot-Api-Secret-Token` header.
+
+The handler normalizes supported text messages, ignores unsupported event types, prefixes provider message IDs with provider and channel identifiers, and passes inbound events through the existing idempotent tenant-aware orchestrator. It does not accept unsigned callbacks or trust tenant IDs from provider payloads. Configure the provider's callback URL and secret using the provider's official developer console; live account verification and provider-specific permissions remain the operator's responsibility.
+
+Supported inbound event payloads currently include text messages for Messenger, Instagram, WhatsApp Cloud API and Telegram. Media attachments, interactive button/list payloads, delivery/read receipts, provider retry dashboards and account OAuth onboarding are not implemented in this slice.
