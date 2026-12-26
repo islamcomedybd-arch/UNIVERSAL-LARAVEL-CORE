@@ -78,7 +78,7 @@ final class AiMessagingProviderAdaptersTest extends TestCase
 
     public function test_whatsapp_free_form_message_is_rejected_without_an_open_customer_service_window(): void
     {
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         (new WhatsAppCloudAdapter())->send('8801700000000', new OutboundMessage('Hello'), [
             'access_token' => 'test-token',
             'phone_number_id' => 'phone-1',
@@ -87,7 +87,7 @@ final class AiMessagingProviderAdaptersTest extends TestCase
 
     public function test_whatsapp_free_form_message_is_rejected_after_the_24_hour_window(): void
     {
-        $this->expectException(\\RuntimeException::class);
+        $this->expectException(\RuntimeException::class);
         (new WhatsAppCloudAdapter())->send('8801700000000', new OutboundMessage('Hello', [
             'customer_service_window_expires_at' => now()->subSecond()->toIso8601String(),
         ]), [
