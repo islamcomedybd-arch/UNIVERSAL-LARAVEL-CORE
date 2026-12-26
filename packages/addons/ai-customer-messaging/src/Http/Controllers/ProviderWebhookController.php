@@ -234,6 +234,9 @@ final class ProviderWebhookController
                     $current = (string) $message->delivery_status;
                     $currentRank = $ranks[$current] ?? 0;
                     $nextRank = $ranks[$status] ?? -1;
+                    if ($current === 'failed' && in_array($status, ['sent', 'failed'], true)) {
+                        continue;
+                    }
                     if ($status === 'failed') {
                         if ($currentRank >= 2 || $current === 'failed') {
                             continue;
@@ -247,7 +250,7 @@ final class ProviderWebhookController
                     $metadata['provider_status'] = [
                         'status' => $status,
                         'timestamp' => isset($statusEvent['timestamp']) ? (string) $statusEvent['timestamp'] : null,
-                        'errors' => is_array($statusEvent['errors'] ?? null) ? $statusEvent['errors'] : [],
+                        'errors' => array_slice(is_array($statusEvent['errors'] ?? null) ? $statusEvent['errors'] : [], 0, 5),
                     ];
 
                     $changed = DB::table('ai_messaging_messages')
@@ -287,7 +290,7 @@ final class ProviderWebhookController
         foreach ((array) ($payload['entry'] ?? []) as $entry) {
             if ($provider === 'whatsapp') {
                 foreach ((array) ($entry['changes'] ?? []) as $change) {
-                    $count += count((array) ($change['value']['messages'] ?? []));
+                    $count += count((array) ($change['value']['messages'] ?? [])) + count((array) ($change['value']['statuses'] ?? []));
                 }
             } else {
                 $count += count((array) ($entry['messaging'] ?? []));
