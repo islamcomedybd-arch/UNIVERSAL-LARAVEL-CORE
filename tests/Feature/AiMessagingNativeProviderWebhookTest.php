@@ -74,6 +74,8 @@ final class AiMessagingNativeProviderWebhookTest extends TestCase
             ->assertOk()
             ->assertSeeText('challenge-abc');
 
+        self::assertDatabaseMissing('ai_messaging_channels', ['id' => $this->messengerChannel, 'last_verified_at' => null]);
+
         $payload = [
             'object' => 'page',
             'entry' => [[
