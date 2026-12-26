@@ -74,6 +74,61 @@ final class LeadManagementController
         ]);
     }
 
+    public function analytics(Request $request): JsonResponse
+    {
+        $tenantId = $this->tenantId($request);
+        $this->authorize($request, 'ai-messaging.analytics.view');
+
+        $stageCounts = DB::table('ai_messaging_conversations')
+            ->where('tenant_id', $tenantId)
+            ->select('lead_stage', DB::raw('COUNT(*) as total'))
+            ->groupBy('lead_stage')
+            ->pluck('total', 'lead_stage');
+
+        $won = (int) ($stageCounts['won'] ?? 0);
+        $lost = (int) ($stageCounts['lost'] ?? 0);
+        $closed = $won + $lost;
+        $pipelineValues = DB::table('ai_messaging_conversations')
+            ->where('tenant_id', $tenantId)
+            ->whereNotIn('lead_stage', ['won', 'lost'])
+            ->whereNotNull('lead_value')
+            ->select('lead_currency', DB::raw('SUM(lead_value) as total_value'))
+            ->groupBy('lead_currency')
+            ->get()
+            ->map(fn ($row): array => ['currency' => $row->lead_currency, 'value' => (float) $row->total_value])
+            ->all();
+
+        $wonValues = DB::table('ai_messaging_conversations')
+            ->where('tenant_id', $tenantId)
+            ->where('lead_stage', 'won')
+            ->whereNotNull('lead_value')
+            ->select('lead_currency', DB::raw('SUM(lead_value) as total_value'))
+            ->groupBy('lead_currency')
+            ->get()
+            ->map(fn ($row): array => ['currency' => $row->lead_currency, 'value' => (float) $row->total_value])
+            ->all();
+
+        $followUps = DB::table('ai_messaging_followups')
+            ->where('tenant_id', $tenantId)
+            ->where('status', 'pending')
+            ->selectRaw('COUNT(*) as pending, SUM(CASE WHEN due_at < ? THEN 1 ELSE 0 END) as overdue', [now()])
+            ->first();
+
+        return response()->json([
+            'data' => [
+                'total_leads' => array_sum(array_map('intval', $stageCounts->all())),
+                'stage_counts' => $stageCounts,
+                'won' => $won,
+                'lost' => $lost,
+                'win_rate_percent' => $closed > 0 ? round(($won / $closed) * 100, 1) : null,
+                'open_pipeline_value' => $pipelineValues,
+                'won_value' => $wonValues,
+                'pending_follow_ups' => (int) ($followUps->pending ?? 0),
+                'overdue_follow_ups' => (int) ($followUps->overdue ?? 0),
+            ],
+        ]);
+    }
+
     public function update(int $conversation, Request $request): JsonResponse
     {
         $tenantId = $this->tenantId($request);
