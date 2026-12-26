@@ -58,7 +58,7 @@ const stages=[
 ];
 const board=document.getElementById('board'), notice=document.getElementById('notice');
 let searchTerm='', leads=[], busy=false;
-const headers={'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId)};
+const headers={'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId),'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content};
 const showNotice=(message,success=false)=>{notice.textContent=message;notice.className=success?'notice success':'notice';notice.style.display=message?'block':'none';};
 async function api(path,options={}){
  const response=await fetch('/api/ai-messaging/inbox'+path,{credentials:'same-origin',...options,headers:{...headers,...(options.headers||{})}});
