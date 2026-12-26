@@ -133,7 +133,7 @@ final class LeadManagementController
                 ->where('tenant_id', $tenantId)->where('id', $conversation)->first();
         }, 3);
 
-        event(new InboxMessageChanged($tenantId, $conversation, 0, 'lead.updated'));
+        event(new InboxMessageChanged($tenantId, $conversation, null, 'lead.updated'));
 
         return response()->json(['status' => 'updated', 'data' => $result]);
     }
@@ -173,7 +173,7 @@ final class LeadManagementController
             'updated_at' => now(),
         ]);
 
-        event(new InboxMessageChanged($tenantId, $conversation, $id, 'lead.note_added'));
+        event(new InboxMessageChanged($tenantId, $conversation, null, 'lead.note_added'));
 
         return response()->json(['status' => 'created', 'activity_id' => $id], 201);
     }
