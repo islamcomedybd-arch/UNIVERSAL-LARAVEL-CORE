@@ -17,7 +17,7 @@ final class ProviderWebhookController
 {
     public function verify(Request $request, int $channel): Response
     {
-        $record = $this->channel($channel);
+        $record = $this->channel($channel, false);
         abort_unless(in_array($record->provider, ['messenger', 'instagram', 'whatsapp'], true), 404);
         $credentials = $this->credentials($record);
         $mode = (string) $request->query('hub_mode', $request->query('hub.mode', ''));
@@ -78,13 +78,15 @@ final class ProviderWebhookController
         ], Response::HTTP_ACCEPTED);
     }
 
-    private function channel(int $channel): object
+    private function channel(int $channel, bool $requireEnabled = true): object
     {
-        $record = DB::table('ai_messaging_channels')
+        $query = DB::table('ai_messaging_channels')
             ->where('id', $channel)
-            ->whereIn('provider', ['messenger', 'instagram', 'whatsapp', 'telegram'])
-            ->where('is_enabled', true)
-            ->first();
+            ->whereIn('provider', ['messenger', 'instagram', 'whatsapp', 'telegram']);
+        if ($requireEnabled) {
+            $query->where('is_enabled', true);
+        }
+        $record = $query->first();
 
         abort_if($record === null || ! is_string($record->credentials_ciphertext), 404, 'Provider channel not found.');
         return $record;
