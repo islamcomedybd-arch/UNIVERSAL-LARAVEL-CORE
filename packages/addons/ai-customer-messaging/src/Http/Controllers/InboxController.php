@@ -54,7 +54,7 @@ final class InboxController
             $query->whereNull('conversations.assigned_user_id');
         }
         if (isset($filters['q'])) {
-            $term = '%'.addcslashes($filters['q'], '%_\\').'%';
+            $term = '%'.addcslashes($filters['q'], '%_\').'%';
             $query->where(function ($nested) use ($term): void {
                 $nested->where('conversations.customer_name', 'like', $term)
                     ->orWhere('conversations.customer_email', 'like', $term)
@@ -168,7 +168,7 @@ final class InboxController
         $settings = json_decode($channel->settings ?? '[]', true) ?: [];
         abort_if(isset($data['template']) && $channel->provider !== 'whatsapp', 422, 'WhatsApp templates can only be sent through a WhatsApp channel.');
         $windowExpiresAt = $record->last_customer_message_at !== null
-            ? \\Illuminate\\Support\\Carbon::parse($record->last_customer_message_at)->addHours(24)->toIso8601String()
+            ? \Illuminate\Support\Carbon::parse($record->last_customer_message_at)->addHours(24)->toIso8601String()
             : null;
         $metadata = ['source' => 'human_inbox', 'customer_service_window_expires_at' => $windowExpiresAt];
         if (isset($data['template'])) {
