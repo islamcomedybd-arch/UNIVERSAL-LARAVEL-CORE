@@ -28,7 +28,7 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
     Route::get('/widget/{channel}/messages', [WebsiteWidgetController::class, 'messages'])
         ->whereNumber('channel')->middleware('throttle:30,1')->name('widget.messages.index');
 
-    Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('inbox')->name('inbox.')->group(function (): void {
+    Route::middleware(['auth:sanctum', 'throttle:60,1'])->prefix('channels')->name('channels.')->group(function (): void {\n        Route::get('/', [ChannelOnboardingController::class, 'index'])->name('index');\n        Route::post('/', [ChannelOnboardingController::class, 'store'])->name('store');\n        Route::post('/{channel}/verify', [ChannelOnboardingController::class, 'verify'])->whereNumber('channel')->name('verify');\n    });\n\n    Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('inbox')->name('inbox.')->group(function (): void {
         Route::get('/conversations', [InboxController::class, 'index'])->name('conversations.index');
         Route::get('/conversations/{conversation}', [InboxController::class, 'show'])->whereNumber('conversation')->name('conversations.show');
         Route::post('/conversations/{conversation}/assignment', [InboxController::class, 'assign'])->whereNumber('conversation')->name('conversations.assign');
