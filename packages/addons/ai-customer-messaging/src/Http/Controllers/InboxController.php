@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Universal\\AiMessaging\\Http\\Controllers;
+namespace Universal\AiMessaging\Http\Controllers;
 
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\Rule;
-use Universal\\AiMessaging\\Contracts\\ChannelAdapterRegistry;
-use Universal\\AiMessaging\\DTO\\OutboundMessage;
-use Universal\\Core\\Tenancy\\TenantContext;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Universal\AiMessaging\Contracts\ChannelAdapterRegistry;
+use Universal\AiMessaging\DTO\OutboundMessage;
+use Universal\Core\Tenancy\TenantContext;
 
 final class InboxController
 {
@@ -52,7 +52,7 @@ final class InboxController
             $query->whereNull('conversations.assigned_user_id');
         }
         if (isset($filters['q'])) {
-            $term = '%'.addcslashes($filters['q'], '%_\\\\').'%';
+            $term = '%'.addcslashes($filters['q'], '%_\\').'%';
             $query->where(function ($nested) use ($term): void {
                 $nested->where('conversations.customer_name', 'like', $term)
                     ->orWhere('conversations.customer_email', 'like', $term)
