@@ -45,4 +45,10 @@ Endpoints:
 - `GET /api/ai-messaging/widget/{channel}/messages?visitor_id=...&visitor_token=...&after_id=0` — returns up to 50 messages after the cursor.
 - `OPTIONS /api/ai-messaging/widget/{channel}/...` — origin-checked browser preflight.
 
-Only configured exact origins are allowed; wildcard origins and credentialed CORS are not used. Visitor tokens cannot be transferred to another visitor or channel and expire after 12 hours. Public widget endpoints are rate limited. The endpoints provide the secure transport API; a polished floating browser widget, theming/customization UI, WebSocket broadcasting, attachment uploads, CAPTCHA/bot scoring and production load testing are not included yet. Polling is used for message retrieval.
+Only configured exact origins are allowed; wildcard origins and credentialed CORS are not used. Visitor tokens cannot be transferred to another visitor or channel and expire after 12 hours. Public widget endpoints are rate limited. Install the embeddable floating chat client with `php artisan vendor:publish --tag=ai-messaging-widget`. Add this snippet to the allowed website (replace the channel ID and public key):
+
+```html
+<script defer src="https://YOUR-LMS-DOMAIN/vendor/ai-messaging/ai-messaging-widget.js" data-ai-messaging-channel="CHANNEL_ID" data-ai-messaging-key="YOUR_PUBLIC_WIDGET_KEY" data-title="Customer support" data-label="Chat with us"></script>
+```
+
+The browser client uses a Shadow DOM, text-only message rendering, a session-scoped visitor ID, signed visitor sessions and four-second polling. It has no third-party JavaScript dependencies. A dedicated visual theming/customization UI, WebSocket broadcasting, attachment uploads, CAPTCHA/bot scoring and production load testing are not included yet. Polling is used for message retrieval.
