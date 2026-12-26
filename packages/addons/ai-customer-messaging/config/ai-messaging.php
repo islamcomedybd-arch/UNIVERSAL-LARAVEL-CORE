@@ -17,6 +17,10 @@ return [
         'telegram_api_base' => 'https://api.telegram.org',
         'webchat' => ['enabled' => true],
     ],
+    'attachments' => [
+        'root' => env('AI_MESSAGING_ATTACHMENT_ROOT', storage_path('app/private/ai-messaging')),
+        'max_kilobytes' => 10240,
+    ],
     'automation' => [
         'max_followups_per_lead' => 3,
         'minimum_followup_interval_minutes' => 60,
