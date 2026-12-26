@@ -33,7 +33,8 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Tests\\": "tests/"
+            "Tests\\": "tests/",
+            "Universal\\AiMessaging\\": "packages/addons/ai-customer-messaging/src/"
         }
     },
     "scripts": {
@@ -78,6 +79,13 @@
         {
             "type": "path",
             "url": "packages/core/*",
+            "options": {
+                "symlink": true
+            }
+        },
+        {
+            "type": "path",
+            "url": "packages/addons/*",
             "options": {
                 "symlink": true
             }

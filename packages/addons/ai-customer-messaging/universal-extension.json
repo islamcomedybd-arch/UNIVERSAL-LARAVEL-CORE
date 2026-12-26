@@ -1,0 +1,27 @@
+{
+  "manifest_version": 1,
+  "id": "universal.ai-customer-messaging",
+  "name": "AI Customer Messaging & Sales Automation",
+  "description": "Tenant-aware AI inbox, product answers, multi-channel messaging and automated lead follow-ups.",
+  "vendor": "Universal",
+  "type": "addon",
+  "version": "0.1.0",
+  "core": "^0.1.0",
+  "host_product": "universal.core",
+  "dependencies": {
+    "universal.core": "^0.1.0"
+  },
+  "migrations": [
+    "database/migrations/2026_12_25_000001_create_ai_messaging_tables.php"
+  ],
+  "permissions": [
+    "ai-messaging.inbox.view",
+    "ai-messaging.inbox.reply",
+    "ai-messaging.channels.manage",
+    "ai-messaging.products.manage",
+    "ai-messaging.automation.manage",
+    "ai-messaging.analytics.view",
+    "ai-messaging.inbox.assign",
+    "ai-messaging.inbox.manage"
+  ]
+}
