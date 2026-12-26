@@ -143,6 +143,12 @@ final class ChannelOnboardingController
         $record = DB::table('ai_messaging_channels')->where('tenant_id', $tenantId)->where('id', $channel)->first();
         abort_if($record === null, 404);
 
+        DB::table('ai_messaging_channels')->where('tenant_id', $tenantId)->where('id', $channel)->update([
+            'is_enabled' => false,
+            'last_verified_at' => null,
+            'updated_at' => now(),
+        ]);
+
         try {
             $credentials = $record->credentials_ciphertext
                 ? json_decode(decrypt($record->credentials_ciphertext), true, 512, JSON_THROW_ON_ERROR)
@@ -158,7 +164,6 @@ final class ChannelOnboardingController
                 default => throw new RuntimeException('Unsupported provider.'),
             };
         } catch (Throwable $exception) {
-            report($exception);
             return response()->json([
                 'status' => 'verification_failed',
                 'is_enabled' => false,
