@@ -96,8 +96,7 @@ final class AiMessagingLeadPipelineTest extends TestCase
             'lead_currency' => 'BDT',
         ]);
 
-        $this->withoutMiddleware(Authenticate::class)
-            ->actingAs($user)
+        $this->actingAs($user)
             ->withHeader('X-Tenant-ID', (string) $tenant->id)
             ->get('/api/ai-messaging/inbox/analytics')
             ->assertOk()
