@@ -49,8 +49,8 @@ final class AiMessagingLeadPipelineTest extends TestCase
             'tenant_id' => $tenant->id,
             'id' => $conversation,
             'lead_stage' => 'won',
-            'lead_value' => '12500.00',
         ]);
+        self::assertEquals(12500, (float) DB::table('ai_messaging_conversations')->where('tenant_id', $tenant->id)->where('id', $conversation)->value('lead_value'));
         $this->assertDatabaseHas('ai_messaging_lead_activities', [
             'tenant_id' => $tenant->id,
             'conversation_id' => $conversation,
