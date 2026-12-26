@@ -6,8 +6,14 @@ use Illuminate\Support\Facades\Route;
 use Universal\AiMessaging\Http\Controllers\InboxController;
 use Universal\AiMessaging\Http\Controllers\InboundWebhookController;
 use Universal\AiMessaging\Http\Controllers\WebsiteWidgetController;
+use Universal\AiMessaging\Http\Controllers\ProviderWebhookController;
 
 Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): void {
+    Route::get('/channels/{channel}/provider-webhook', [ProviderWebhookController::class, 'verify'])
+        ->whereNumber('channel')->middleware('throttle:60,1')->name('provider-webhooks.verify');
+    Route::post('/channels/{channel}/provider-webhook', [ProviderWebhookController::class, 'handle'])
+        ->whereNumber('channel')->middleware('throttle:120,1')->name('provider-webhooks.handle');
+
     Route::post('/channels/{channel}/inbound', InboundWebhookController::class)
         ->whereNumber('channel')
         ->middleware('throttle:120,1')
