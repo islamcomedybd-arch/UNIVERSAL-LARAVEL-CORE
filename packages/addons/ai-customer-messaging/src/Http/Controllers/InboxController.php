@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Universal\AiMessaging\Contracts\ChannelAdapterRegistry;
+use Universal\AiMessaging\Events\InboxMessageChanged;
 use Universal\AiMessaging\DTO\OutboundMessage;
 use Universal\Core\Tenancy\TenantContext;
 use Universal\Core\Authorization\CoreAccess;
@@ -230,6 +231,8 @@ final class InboxController
 
             return $id;
         }, 3);
+
+        event(new InboxMessageChanged($tenantId, $conversation, $messageId, 'message.human_reply'));
 
         return response()->json(['status' => 'sent', 'message_id' => $messageId], 201);
     }
