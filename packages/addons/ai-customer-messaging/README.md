@@ -68,7 +68,7 @@ Supported inbound event payloads currently include text messages for Messenger, 
 
 ## Channel connection and onboarding API
 
-Authenticated tenant administrators with `ai-messaging.channels.manage` can manage connections:
+Authenticated tenant administrators with `ai-messaging.channels.manage` can manage connections. All authenticated channel-management and inbox requests must include the selected tenant in the `X-Tenant-ID` header; the Core `core.tenant` middleware verifies active membership and establishes the request tenant context.
 
 - `GET /api/ai-messaging/channels` — list this tenant's channels and non-secret settings. Credentials and verification tokens are never returned.
 - `POST /api/ai-messaging/channels` — configure a provider. The channel is always saved disabled; credentials are encrypted with the host application's `APP_KEY`.
