@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Universal\\AiMessaging\\Http\\Controllers;
+namespace Universal\AiMessaging\Http\Controllers;
 
-use Illuminate\\Http\\Client\\ConnectionException;
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\Rule;
-use Illuminate\\Validation\\ValidationException;
-use Universal\\AiMessaging\\Services\\ChannelConfigurationManager;
-use Universal\\Core\\Authorization\\CoreAccess;
-use Universal\\Core\\Tenancy\\TenantContext;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+use Universal\AiMessaging\Services\ChannelConfigurationManager;
+use Universal\Core\Authorization\CoreAccess;
+use Universal\Core\Tenancy\TenantContext;
 
 final class ChannelManagementController
 {
@@ -233,7 +233,7 @@ final class ChannelManagementController
     {
         try {
             $value = json_decode(decrypt($ciphertext), true, 512, JSON_THROW_ON_ERROR);
-        } catch (\\Throwable) {
+        } catch (\Throwable) {
             abort(422, 'Stored channel credentials could not be decrypted.');
         }
 
