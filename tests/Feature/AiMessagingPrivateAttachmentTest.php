@@ -25,7 +25,13 @@ final class AiMessagingPrivateAttachmentTest extends TestCase
         $base->up();
         $attachments = require dirname(__DIR__, 2).'/packages/addons/ai-customer-messaging/database/migrations/2026_12_26_000001_create_ai_messaging_attachments_table.php';
         $attachments->up();
-        Storage::fake('local');
+        config(['ai-messaging.attachments.root' => storage_path('framework/testing/ai-messaging-private')]);
+    }
+
+    protected function tearDown(): void
+    {
+        File::deleteDirectory(storage_path('framework/testing/ai-messaging-private'));
+        parent::tearDown();
     }
 
     public function test_authorized_tenant_member_can_store_a_private_internal_attachment(): void
