@@ -51,16 +51,10 @@ final class InboxAttachmentController
         ]);
         $directory = $tenantId.'/'.$conversation;
         $filename = Str::uuid()->toString().'.'.strtolower($file->guessExtension() ?: 'bin');
-        $storedPath = $file->storeAs($directory, $filename, [
-            'disk' => 'local',
-        ]);
-        abort_unless(is_string($storedPath), 500, 'The attachment could not be stored.');
-
-        // Move the file into the add-on's dedicated private root, never a public disk.
+        // Write directly to the add-on's dedicated private root, never a public disk.
         $privatePath = $directory.'/'.$filename;
-        $contents = $disk->put($privatePath, $file->getContent());
-        abort_unless($contents, 500, 'The attachment could not be stored.');
-        Storage::disk('local')->delete($storedPath);
+        $storedPath = $disk->putFileAs($directory, $file, $filename);
+        abort_unless(is_string($storedPath), 500, 'The attachment could not be stored.');
 
         try {
             $messageId = DB::transaction(function () use ($tenantId, $conversation, $request, $data, $file, $mime, $privatePath): int {
