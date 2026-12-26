@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -38,7 +39,7 @@ final class AiMessagingPrivateAttachmentTest extends TestCase
     {
         [$user, $tenant, $conversation] = $this->workspaceWithPermission('ai-messaging.inbox.reply');
 
-        $this->withoutMiddleware('auth:sanctum')->actingAs($user)
+        $this->withoutMiddleware(Authenticate::class)->actingAs($user)
             ->withHeader('X-Tenant-ID', (string) $tenant->id)
             ->post('/api/ai-messaging/inbox/conversations/'.$conversation.'/attachments', [
                 'file' => UploadedFile::fake()->create('brief.pdf', 80, 'application/pdf'),
