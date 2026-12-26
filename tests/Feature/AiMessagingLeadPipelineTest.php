@@ -77,8 +77,7 @@ final class AiMessagingLeadPipelineTest extends TestCase
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $this->withoutMiddleware(Authenticate::class)
-            ->actingAs($user)
+        $this->actingAs($user)
             ->withHeader('X-Tenant-ID', (string) $otherTenant->id)
             ->patch('/api/ai-messaging/inbox/conversations/'.$conversation.'/lead', ['stage' => 'won'])
             ->assertNotFound();
