@@ -68,6 +68,14 @@ final class FollowUpDispatcher
                     DB::table('ai_messaging_followups')->where('id', $id)->update(['status' => 'cancelled', 'updated_at' => now()]);
                     return null;
                 }
+                if ($channel->provider === 'whatsapp' && ! is_array($channelSettings['whatsapp_follow_up_template'] ?? null)) {
+                    DB::table('ai_messaging_followups')->where('id', $id)->update([
+                        'status' => 'failed',
+                        'last_error' => 'An approved WhatsApp follow-up template must be configured before sending outside the 24-hour customer-service window.',
+                        'updated_at' => now(),
+                    ]);
+                    return null;
+                }
 
                 DB::table('ai_messaging_followups')->where('id', $id)->update(['status' => 'processing', 'updated_at' => now()]);
 
@@ -83,7 +91,11 @@ final class FollowUpDispatcher
                 $credentials = json_decode(decrypt($claim->channel->credentials_ciphertext), true, 512, JSON_THROW_ON_ERROR);
                 $settings = json_decode($claim->channel->settings ?? '[]', true) ?: [];
                 $text = 'Hello! Just checking whether you need any more information. Reply here if our team can help.';
-                $providerId = $adapter->send($claim->conversation->external_contact_id, new OutboundMessage($text), $credentials, $settings);
+                $metadata = ['source' => 'automated_follow_up'];
+                if ($claim->channel->provider === 'whatsapp') {
+                    $metadata['whatsapp_template'] = $settings['whatsapp_follow_up_template'];
+                }
+                $providerId = $adapter->send($claim->conversation->external_contact_id, new OutboundMessage($text, $metadata), $credentials, $settings);
 
                 DB::transaction(function () use ($claim, $providerId, $text): void {
                     DB::table('ai_messaging_messages')->insert([
