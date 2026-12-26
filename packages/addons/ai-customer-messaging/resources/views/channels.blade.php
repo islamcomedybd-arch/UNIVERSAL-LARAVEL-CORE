@@ -200,10 +200,14 @@
         if(value==='whatsapp'){
             const name=document.getElementById('template-name').value.trim();
             if(name){
+                let components;
+                try{components=JSON.parse(document.getElementById('template-components').value||'[]');}
+                catch(error){showNotice('Template components must be valid JSON.');return;}
+                if(!Array.isArray(components)){showNotice('Template components must be a JSON array.');return;}
                 payload.settings.whatsapp_follow_up_template={
                     name,
                     language:document.getElementById('template-language').value.trim()||'en_US',
-                    components:JSON.parse(document.getElementById('template-components').value||'[]')
+                    components
                 };
             }
         }
