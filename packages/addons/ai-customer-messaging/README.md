@@ -64,3 +64,19 @@ Native callbacks are available at `/api/ai-messaging/channels/{channel}/provider
 The handler normalizes supported text messages, ignores unsupported event types, prefixes provider message IDs with provider and channel identifiers, and passes inbound events through the existing idempotent tenant-aware orchestrator. It does not accept unsigned callbacks or trust tenant IDs from provider payloads. Configure the provider's callback URL and secret using the provider's official developer console; live account verification and provider-specific permissions remain the operator's responsibility.
 
 Supported inbound event payloads currently include text messages for Messenger, Instagram, WhatsApp Cloud API and Telegram. Media attachments, interactive button/list payloads, delivery/read receipts, provider retry dashboards and account OAuth onboarding are not implemented in this slice.
+
+
+## Channel connection and onboarding API
+
+Authenticated tenant administrators with `ai-messaging.channels.manage` can manage connections. All authenticated channel-management and inbox requests must include the selected tenant in the `X-Tenant-ID` header; the Core `core.tenant` middleware verifies active membership and establishes the request tenant context.
+
+- `GET /api/ai-messaging/channels` — list this tenant's channels and non-secret settings. Credentials and verification tokens are never returned.
+- `POST /api/ai-messaging/channels` — configure a provider. The channel is always saved disabled; credentials are encrypted with the host application's `APP_KEY`.
+- `POST /api/ai-messaging/channels/{id}/verify-telegram` — calls Telegram `getMe` with a bounded timeout to verify the bot token.
+- `POST /api/ai-messaging/channels/{id}/enable` and `disable` — explicit activation/deactivation. Enabling is rejected until verification succeeds.
+- Meta providers are verified when Meta completes the GET webhook subscription handshake. The successful handshake records `last_verified_at`; it does not automatically enable the channel.
+- Website Chat configuration returns a one-time ownership challenge. Publish its exact token at the returned `/.well-known/universal-ai-messaging-{id}.txt` path on an allowed HTTPS origin, then call `GET /api/ai-messaging/channels/{id}/verify-website?key={widget_public_key}` from that site's browser. The verifier requires an exact configured Origin, disables redirects, and rejects private/reserved DNS destinations.
+
+Provider configuration payloads use `provider`, `label`, optional `external_account_id`, provider-specific `credentials`, and optional `settings`. For example, Telegram requires `credentials.bot_token` and `credentials.telegram_webhook_secret`; Meta channels require the relevant page/business/phone ID, access token, `app_secret`, and `webhook_verify_token`. Website Chat requires `settings.widget_public_key` (at least 32 characters) and exact HTTPS `settings.allowed_origins`. AI and follow-up automation default to off.
+
+This is a secure credential-based onboarding API, not a full OAuth consent flow or visual settings screen. Meta OAuth/app-review onboarding, credential rotation UI, live provider account testing beyond Telegram `getMe`, and a polished admin interface remain follow-up work. Configure Telegram's webhook URL through the Telegram Bot API/provider console after verifying the bot.
