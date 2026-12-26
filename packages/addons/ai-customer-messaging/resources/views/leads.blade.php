@@ -107,7 +107,7 @@ function renderLead(lead){
   const addNote=el('button','','Add note');
   addNote.addEventListener('click',async()=>{
    if(!note.value.trim())return;addNote.disabled=true;
-   try{await api('/conversations/'+lead.id+'/lead-notes',{method:'POST',body:JSON.stringify({note:note.value.trim()})});note.value='';showNotice('Note added.',true);await loadActivities(lead.id,card);}
+   try{await api('/conversations/'+lead.id+'/lead-notes',{method:'POST',body:JSON.stringify({note:note.value.trim()})});note.value='';showNotice('Note added.',true);await loadActivities(lead.id,history);}
    catch(e){showNotice(e.message);}finally{addNote.disabled=false;}
   });card.append(addNote);
  }else{
