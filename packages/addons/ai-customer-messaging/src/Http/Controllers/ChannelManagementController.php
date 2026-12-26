@@ -116,6 +116,8 @@ final class ChannelManagementController
             }
             $settings['allowed_origins'] = $origins;
             $settings['widget_enabled'] = false;
+            $settings['website_verification_token'] = Str::random(48);
+            $externalId = parse_url($origins[0], PHP_URL_HOST) ?: 'website-channel-'.$tenantId;
         }
 
         $settings['ai_enabled'] = (bool) ($settings['ai_enabled'] ?? false);
@@ -131,7 +133,44 @@ final class ChannelManagementController
             Str::random(64),
         );
 
-        return response()->json(['status' => 'configured_disabled', 'data' => $this->safeChannel($tenantId, $id)], 201);
+        $response = ['status' => 'configured_disabled', 'data' => $this->safeChannel($tenantId, $id)];
+        if ($provider === 'website') {
+            $response['website_verification'] = [
+                'token' => $settings['website_verification_token'],
+                'file_path' => '/.well-known/universal-ai-messaging-'.$id.'.txt',
+                'instructions' => 'Publish the token as the exact contents of the indicated HTTPS file on one allowed origin, then call the public verification endpoint.',
+            ];
+        }
+        return response()->json($response, 201);
+    }
+
+    public function verifyWebsite(Request $request, int $channel): JsonResponse
+    {
+        $record = DB::table('ai_messaging_channels')->where('id', $channel)->where('provider', 'website')->first();
+        abort_if($record === null, 404, 'Website channel not found.');
+        $settings = json_decode((string) ($record->settings ?? '{}'), true) ?: [];
+        $origin = (string) $request->header('Origin', '');
+        $key = (string) $request->query('key', '');
+        $token = (string) ($settings['website_verification_token'] ?? '');
+        abort_unless($token !== '' && $key !== '' && hash_equals((string) ($settings['widget_public_key'] ?? ''), $key), 401);
+        abort_unless(in_array($origin, (array) ($settings['allowed_origins'] ?? []), true), 403, 'This browser origin is not allowed.');
+
+        $parts = parse_url($origin);
+        abort_unless(is_array($parts) && ($parts['scheme'] ?? '') === 'https' && ! empty($parts['host']), 403);
+        $url = rtrim($origin, '/').'/.well-known/universal-ai-messaging-'.$channel.'.txt';
+        try {
+            $response = Http::timeout(6)->connectTimeout(3)->withOptions(['allow_redirects' => false])->get($url);
+        } catch (ConnectionException) {
+            return response()->json(['status' => 'verification_failed'], 422);
+        }
+        abort_unless($response->successful() && hash_equals($token, trim($response->body())), 422, 'The website ownership challenge did not match.');
+
+        DB::table('ai_messaging_channels')->where('id', $channel)->update([
+            'last_verified_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        return response()->json(['status' => 'verified']);
     }
 
     public function verifyTelegram(Request $request, int $channel): JsonResponse
