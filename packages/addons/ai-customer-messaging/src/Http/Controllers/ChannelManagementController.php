@@ -156,7 +156,9 @@ final class ChannelManagementController
         abort_unless(in_array($origin, (array) ($settings['allowed_origins'] ?? []), true), 403, 'This browser origin is not allowed.');
 
         $parts = parse_url($origin);
-        abort_unless(is_array($parts) && ($parts['scheme'] ?? '') === 'https' && ! empty($parts['host']), 403);
+        abort_unless(is_array($parts) && ($parts['scheme'] ?? '') === 'https' && ! empty($parts['host'])
+            && ! isset($parts['user']) && ! isset($parts['pass']) && ! isset($parts['port']), 403);
+        abort_unless($this->isPublicHost((string) $parts['host']), 403, 'The verification host must resolve only to public IP addresses.');
         $url = rtrim($origin, '/').'/.well-known/universal-ai-messaging-'.$channel.'.txt';
         try {
             $response = Http::timeout(6)->connectTimeout(3)->withOptions(['allow_redirects' => false])->get($url);
@@ -266,6 +268,36 @@ final class ChannelManagementController
         abort_if($record === null, 404, 'Channel not found.');
 
         return $record;
+    }
+
+    private function isPublicHost(string $host): bool
+    {
+        $addresses = [];
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            $addresses[] = $host;
+        } else {
+            $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+            foreach (is_array($records) ? $records : [] as $record) {
+                if (isset($record['ip'])) {
+                    $addresses[] = $record['ip'];
+                }
+                if (isset($record['ipv6'])) {
+                    $addresses[] = $record['ipv6'];
+                }
+            }
+        }
+
+        if ($addresses === []) {
+            return false;
+        }
+
+        foreach ($addresses as $address) {
+            if (filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function decryptCredentials(string $ciphertext): array
