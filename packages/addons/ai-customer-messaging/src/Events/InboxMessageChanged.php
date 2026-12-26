@@ -12,10 +12,6 @@ use Illuminate\Queue\SerializesModels;
 
 final class InboxMessageChanged implements ShouldBroadcastNow
 {
-    use Dispatchable;
-    use InteractsWithSockets;
-    use SerializesModels;
-
     public function __construct(
         public readonly int $tenantId,
         public readonly int $conversationId,
