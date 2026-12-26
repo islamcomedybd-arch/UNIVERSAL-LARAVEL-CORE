@@ -111,3 +111,8 @@ Only configure a template that has been approved in the WhatsApp Business Manage
 ## WhatsApp delivery and read receipts
 
 The native WhatsApp webhook handler also consumes `statuses` events. It matches the provider message ID only within the channel's tenant and (when configured) the exact phone-number ID, then updates the outbound message's `delivery_status` and records the latest provider status timestamp/errors in message metadata. Receipt transitions are monotonic: a late `sent` or `delivered` callback cannot downgrade a message already marked `read`; a failure callback cannot overwrite a delivered/read state. Unknown message IDs and unsupported status values are ignored.
+
+
+## Meta Messenger and Instagram delivery/read receipts
+
+Messenger and Instagram webhook events now process Meta `delivery.mids` and `read.watermark` receipts. Updates are constrained by tenant, channel and customer contact; configured page/business account IDs are matched before processing. Read watermarks update only outbound messages sent before the provider watermark. Status changes are monotonic, so a late delivery callback cannot downgrade a message already marked read.

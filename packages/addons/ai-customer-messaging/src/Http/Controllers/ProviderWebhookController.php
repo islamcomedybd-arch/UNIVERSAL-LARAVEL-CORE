@@ -6,6 +6,7 @@ namespace Universal\AiMessaging\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
@@ -62,9 +63,11 @@ final class ProviderWebhookController
             'messenger', 'instagram' => $this->metaMessages($payload, $channel, $record->provider, $credentials),
             default => [],
         };
-        $statusesUpdated = $record->provider === 'whatsapp'
-            ? $this->processWhatsAppStatuses($payload, (int) $record->tenant_id, $credentials)
-            : 0;
+        $statusesUpdated = match ($record->provider) {
+            'whatsapp' => $this->processWhatsAppStatuses($payload, (int) $record->tenant_id, $credentials),
+            'messenger', 'instagram' => $this->processMetaReceipts($payload, (int) $record->tenant_id, $channel, $record->provider, $credentials),
+            default => 0,
+        };
 
         $accepted = 0;
         foreach ($messages as $message) {
@@ -196,6 +199,104 @@ final class ProviderWebhookController
         }
 
         return $messages;
+    }
+
+    private function processMetaReceipts(array $payload, int $tenantId, int $channelId, string $provider, array $credentials): int
+    {
+        $expectedObject = $provider === 'instagram' ? 'instagram' : 'page';
+        if (($payload['object'] ?? null) !== $expectedObject) {
+            return 0;
+        }
+
+        $updated = 0;
+        $expectedAccount = (string) ($provider === 'instagram'
+            ? ($credentials['instagram_business_account_id'] ?? '')
+            : ($credentials['page_id'] ?? ''));
+
+        foreach ((array) ($payload['entry'] ?? []) as $entry) {
+            foreach ((array) ($entry['messaging'] ?? []) as $event) {
+                if (! is_array($event)) {
+                    continue;
+                }
+                $contactId = (string) ($event['sender']['id'] ?? '');
+                $recipientId = (string) ($event['recipient']['id'] ?? '');
+                if ($contactId === '' || ($expectedAccount !== '' && ! hash_equals($expectedAccount, $recipientId))) {
+                    continue;
+                }
+
+                $delivery = is_array($event['delivery'] ?? null) ? $event['delivery'] : [];
+                $mids = array_values(array_filter((array) ($delivery['mids'] ?? []), 'is_string'));
+                foreach ($mids as $messageId) {
+                    $updated += $this->updateMetaReceipt($tenantId, $channelId, $contactId, $messageId, 'delivered', $delivery['watermark'] ?? null);
+                }
+                if ($mids === [] && isset($delivery['watermark']) && is_numeric($delivery['watermark'])) {
+                    $updated += $this->updateMetaReceipt($tenantId, $channelId, $contactId, null, 'delivered', $delivery['watermark']);
+                }
+
+                $read = is_array($event['read'] ?? null) ? $event['read'] : [];
+                if (isset($read['watermark']) && is_numeric($read['watermark'])) {
+                    $updated += $this->updateMetaReceipt($tenantId, $channelId, $contactId, null, 'read', $read['watermark']);
+                }
+            }
+        }
+
+        return $updated;
+    }
+
+    private function updateMetaReceipt(
+        int $tenantId,
+        int $channelId,
+        string $contactId,
+        ?string $providerMessageId,
+        string $status,
+        mixed $watermark,
+    ): int {
+        $query = DB::table('ai_messaging_messages as messages')
+            ->join('ai_messaging_conversations as conversations', function ($join): void {
+                $join->on('conversations.id', '=', 'messages.conversation_id')
+                    ->on('conversations.tenant_id', '=', 'messages.tenant_id');
+            })
+            ->where('messages.tenant_id', $tenantId)
+            ->where('messages.direction', 'outbound')
+            ->where('conversations.channel_id', $channelId)
+            ->where('conversations.external_contact_id', $contactId);
+
+        if ($providerMessageId !== null) {
+            $query->where('messages.provider_message_id', $providerMessageId);
+        } elseif (is_numeric($watermark)) {
+            $query->whereNotNull('messages.sent_at')
+                ->where('messages.sent_at', '<=', Carbon::createFromTimestamp((int) floor(((float) $watermark) / 1000)));
+        } else {
+            return 0;
+        }
+
+        $rows = $query->get(['messages.id', 'messages.delivery_status', 'messages.metadata']);
+        $updated = 0;
+        foreach ($rows as $row) {
+            $ranks = ['received' => 0, 'sent' => 1, 'delivered' => 2, 'read' => 3];
+            if (($ranks[$status] ?? -1) <= ($ranks[(string) $row->delivery_status] ?? 0)) {
+                continue;
+            }
+
+            $metadata = json_decode((string) ($row->metadata ?? '{}'), true);
+            $metadata = is_array($metadata) ? $metadata : [];
+            $metadata['provider_status'] = [
+                'status' => $status,
+                'timestamp' => is_numeric($watermark) ? (string) $watermark : null,
+                'errors' => [],
+            ];
+            $updated += DB::table('ai_messaging_messages')
+                ->where('tenant_id', $tenantId)
+                ->where('id', $row->id)
+                ->where('delivery_status', $row->delivery_status)
+                ->update([
+                    'delivery_status' => $status,
+                    'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR),
+                    'updated_at' => now(),
+                ]);
+        }
+
+        return $updated;
     }
 
     private function processWhatsAppStatuses(array $payload, int $tenantId, array $credentials): int

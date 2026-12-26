@@ -182,6 +182,71 @@ final class AiMessagingNativeProviderWebhookTest extends TestCase
         ]);
     }
 
+    public function test_meta_delivery_and_read_receipts_update_only_matching_tenant_conversation(): void
+    {
+        $tenantId = (int) DB::table('ai_messaging_channels')->where('id', $this->messengerChannel)->value('tenant_id');
+        $conversationId = (int) DB::table('ai_messaging_conversations')->insertGetId([
+            'tenant_id' => $tenantId,
+            'channel_id' => $this->messengerChannel,
+            'external_contact_id' => 'customer-9',
+            'status' => 'open',
+            'follow_up_opt_in' => false,
+            'last_message_at' => now(),
+            'last_customer_message_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('ai_messaging_messages')->insert([
+            'tenant_id' => $tenantId,
+            'conversation_id' => $conversationId,
+            'direction' => 'outbound',
+            'provider_message_id' => 'mid.receipt-1',
+            'message_type' => 'text',
+            'body' => 'Hello',
+            'metadata' => json_encode([], JSON_THROW_ON_ERROR),
+            'delivery_status' => 'sent',
+            'sent_at' => now()->subMinute(),
+            'created_at' => now()->subMinute(),
+            'updated_at' => now()->subMinute(),
+        ]);
+
+        $payload = [
+            'object' => 'page',
+            'entry' => [[
+                'messaging' => [[
+                    'sender' => ['id' => 'customer-9'],
+                    'recipient' => ['id' => 'page-123'],
+                    'delivery' => ['mids' => ['mid.receipt-1'], 'watermark' => now()->timestamp * 1000],
+                ]],
+            ]],
+        ];
+        $raw = json_encode($payload, JSON_THROW_ON_ERROR);
+        $signature = 'sha256='.hash_hmac('sha256', $raw, $this->appSecret);
+        $this->call('POST', "/api/ai-messaging/channels/{$this->messengerChannel}/provider-webhook", [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => $signature,
+        ], $raw)->assertAccepted()->assertJsonPath('statuses_updated', 1);
+
+        self::assertDatabaseHas('ai_messaging_messages', [
+            'provider_message_id' => 'mid.receipt-1',
+            'delivery_status' => 'delivered',
+        ]);
+
+        $payload['entry'][0]['messaging'][0]['delivery'] = null;
+        $payload['entry'][0]['messaging'][0]['read'] = ['watermark' => now()->addMinute()->timestamp * 1000];
+        $raw = json_encode($payload, JSON_THROW_ON_ERROR);
+        $signature = 'sha256='.hash_hmac('sha256', $raw, $this->appSecret);
+        $this->call('POST', "/api/ai-messaging/channels/{$this->messengerChannel}/provider-webhook", [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => $signature,
+        ], $raw)->assertAccepted()->assertJsonPath('statuses_updated', 1);
+
+        self::assertDatabaseHas('ai_messaging_messages', [
+            'provider_message_id' => 'mid.receipt-1',
+            'delivery_status' => 'read',
+        ]);
+    }
+
     private function channel(int $tenantId, string $provider, array $credentials): int
     {
         return (int) DB::table('ai_messaging_channels')->insertGetId([
