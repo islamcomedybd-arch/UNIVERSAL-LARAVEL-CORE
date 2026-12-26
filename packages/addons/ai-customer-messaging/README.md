@@ -152,3 +152,5 @@ For production, configure the host's broadcaster and authorization endpoint in t
 The add-on provides a tenant-scoped lead pipeline at `/admin/ai-messaging/leads` with stages `new`, `qualified`, `proposal`, `negotiation`, `nurture`, `won` and `lost`. Authorized staff can track estimated value and ISO currency, source, internal notes and stage/value history. Lead list, updates and activity history are exposed through the authenticated inbox API. Permissions are split between `ai-messaging.leads.view` and `ai-messaging.leads.manage`; all reads and writes are scoped to the active tenant and the activity log is retained with the conversation.
 
 The pipeline records operational sales stages and manually entered estimated values. It is not a full CRM forecast: it does not infer revenue, guarantee a conversion, or automatically mark a lead won from payment/order data.
+
+Users with `ai-messaging.analytics.view` also see tenant-scoped lead totals, win rate, open pipeline value grouped by currency, won value grouped by currency, and pending/overdue follow-up counts. Values in different currencies are never combined into one misleading total.
