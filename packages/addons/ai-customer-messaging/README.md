@@ -64,3 +64,44 @@ Native callbacks are available at `/api/ai-messaging/channels/{channel}/provider
 The handler normalizes supported text messages, ignores unsupported event types, prefixes provider message IDs with provider and channel identifiers, and passes inbound events through the existing idempotent tenant-aware orchestrator. It does not accept unsigned callbacks or trust tenant IDs from provider payloads. Configure the provider's callback URL and secret using the provider's official developer console; live account verification and provider-specific permissions remain the operator's responsibility.
 
 Supported inbound event payloads currently include text messages for Messenger, Instagram, WhatsApp Cloud API and Telegram. Media attachments, interactive button/list payloads, delivery/read receipts, provider retry dashboards and account OAuth onboarding are not implemented in this slice.
+
+## Tenant channel onboarding API
+
+The add-on exposes authenticated tenant-admin endpoints (Sanctum + `core.tenant` middleware + the `ai-messaging.channels.manage` permission). Send the selected tenant in the `X-Tenant-ID` request header; membership is rechecked by Core and by the add-on controller:
+
+- `GET /api/ai-messaging/channels` lists only the active tenant's channels and never returns credentials.
+- `POST /api/ai-messaging/channels` creates or reconfigures a channel in the disabled state. Provider credentials are encrypted at rest. The response returns a one-time setup secret; store it in a secret manager and do not log it.
+- `POST /api/ai-messaging/channels/{id}/verify` performs a live provider check (Telegram `getMe`, Meta Graph account lookup, or exact-origin/widget configuration validation). Only a successful check enables the channel.
+
+Example website channel request:
+
+```json
+{
+  "provider": "website",
+  "label": "Main store website",
+  "external_account_id": "shop.example.com",
+  "credentials": {},
+  "settings": {
+    "allowed_origins": ["https://shop.example.com"],
+    "ai_enabled": false,
+    "follow_up_enabled": false
+  }
+}
+```
+
+Example Telegram channel request:
+
+```json
+{
+  "provider": "telegram",
+  "label": "Store support bot",
+  "external_account_id": "store_support_bot",
+  "credentials": {"bot_token": "BOT_TOKEN_FROM_BOTFATHER"},
+  "settings": {"ai_enabled": false, "follow_up_enabled": false}
+}
+```
+
+After creation, call the verify endpoint. The generated Telegram webhook secret is returned once as `setup_secret`; configure Telegram's webhook with that secret as the `secret_token` header value. For Meta channels, configure the returned `webhook_verify_token` in the Meta webhook subscription and use the callback URL `/api/ai-messaging/channels/{id}/provider-webhook`. Meta's app secret and access token remain encrypted and are never returned by the list endpoint. Provider account verification requires working credentials and outbound HTTPS access from the host.
+
+Website origins must be exact HTTPS origins (no wildcard, path, query or fragment). The generated `widget_public_key` is returned once; place it in the website widget embed configuration. Do not enable AI or automated follow-ups until the tenant has configured consent, escalation and channel policies.
+
