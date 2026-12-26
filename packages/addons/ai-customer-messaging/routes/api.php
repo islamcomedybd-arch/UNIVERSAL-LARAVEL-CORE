@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
 use Universal\AiMessaging\Http\Controllers\InboxController;
+use Universal\AiMessaging\Http\Controllers\ChannelManagementController;
 use Universal\AiMessaging\Http\Controllers\InboundWebhookController;
 use Universal\AiMessaging\Http\Controllers\WebsiteWidgetController;
 use Universal\AiMessaging\Http\Controllers\ProviderWebhookController;
@@ -27,6 +28,14 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
         ->whereNumber('channel')->middleware('throttle:30,1')->name('widget.messages.send');
     Route::get('/widget/{channel}/messages', [WebsiteWidgetController::class, 'messages'])
         ->whereNumber('channel')->middleware('throttle:30,1')->name('widget.messages.index');
+
+    Route::middleware(['auth:sanctum', 'throttle:60,1'])->prefix('channels')->name('channels.')->group(function (): void {
+        Route::get('/', [ChannelManagementController::class, 'index'])->name('index');
+        Route::post('/', [ChannelManagementController::class, 'store'])->name('store');
+        Route::post('/{channel}/verify-telegram', [ChannelManagementController::class, 'verifyTelegram'])->whereNumber('channel')->name('verify-telegram');
+        Route::post('/{channel}/enable', [ChannelManagementController::class, 'enable'])->whereNumber('channel')->name('enable');
+        Route::post('/{channel}/disable', [ChannelManagementController::class, 'disable'])->whereNumber('channel')->name('disable');
+    });
 
     Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('inbox')->name('inbox.')->group(function (): void {
         Route::get('/conversations', [InboxController::class, 'index'])->name('conversations.index');
