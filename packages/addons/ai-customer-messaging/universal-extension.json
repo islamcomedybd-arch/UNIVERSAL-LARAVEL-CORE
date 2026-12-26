@@ -20,6 +20,8 @@
     "ai-messaging.channels.manage",
     "ai-messaging.products.manage",
     "ai-messaging.automation.manage",
-    "ai-messaging.analytics.view"
+    "ai-messaging.analytics.view",
+    "ai-messaging.inbox.assign",
+    "ai-messaging.inbox.manage"
   ]
 }
