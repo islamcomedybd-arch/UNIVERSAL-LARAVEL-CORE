@@ -242,7 +242,7 @@ final class CustomerMessageOrchestrator
     {
         $catalog = json_encode($products, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '[]';
 
-        return 'You are the customer support assistant for this business. Reply in the customer\\'s language, briefly and politely. '
+        return 'You are the customer support assistant for this business. Reply in the customer\'s language, briefly and politely. '
             .'Use only the verified product catalogue data below for product names, prices, currency, availability and URLs. '
             .'Never invent a price, discount, stock status, delivery promise, policy or product feature. If information is missing, say a human team member will confirm it. '
             .'Never ask for passwords, OTPs, full card numbers or bank credentials. Never claim to have placed an order, charged a payment or changed account data. '
