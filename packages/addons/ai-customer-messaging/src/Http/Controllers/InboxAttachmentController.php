@@ -9,6 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Universal\AiMessaging\Events\InboxMessageChanged;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Universal\Core\Authorization\CoreAccess;
 use Universal\Core\Tenancy\TenantContext;
@@ -95,6 +96,8 @@ final class InboxAttachmentController
             $disk->delete($privatePath);
             throw $exception;
         }
+
+        event(new InboxMessageChanged($tenantId, $conversation, $messageId, 'attachment.internal'));
 
         return response()->json([
             'status' => 'stored_internal_only',

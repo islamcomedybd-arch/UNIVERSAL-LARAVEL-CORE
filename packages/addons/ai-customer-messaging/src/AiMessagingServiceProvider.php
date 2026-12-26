@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Universal\AiMessaging;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\DB;
+use Universal\Core\Authorization\CoreAccess;
+use Universal\Core\Tenancy\TenantContext;
 use Universal\AiMessaging\Adapters\InstagramAdapter;
 use Universal\AiMessaging\Adapters\MessengerAdapter;
 use Universal\AiMessaging\Adapters\TelegramAdapter;
@@ -38,6 +42,25 @@ final class AiMessagingServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Broadcast::channel('tenants.{tenantId}.ai-messaging.{conversationId}', function ($user, int $tenantId, int $conversationId): bool {
+            $activeMember = DB::table('user_tenants')
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $user->getAuthIdentifier())
+                ->where('status', 'active')
+                ->exists();
+            $activeTenant = DB::table('tenants')->where('id', $tenantId)->where('is_active', true)->exists();
+            if (! $activeMember || ! $activeTenant) {
+                return false;
+            }
+
+            app(TenantContext::class)->setTenant($tenantId, $user);
+
+            return app(CoreAccess::class)->allows($user, 'ai-messaging.inbox.view')
+                && DB::table('ai_messaging_conversations')
+                    ->where('tenant_id', $tenantId)
+                    ->where('id', $conversationId)
+                    ->exists();
+        });
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         $this->loadRoutesFrom(__DIR__.'/../routes/web.php');

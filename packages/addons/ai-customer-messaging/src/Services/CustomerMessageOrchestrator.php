@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Universal\AiMessaging\Services;
 
 use Illuminate\Support\Facades\DB;
+use Universal\AiMessaging\Events\InboxMessageChanged;
 use Illuminate\Support\Str;
 use RuntimeException;
 use Universal\AiMessaging\Contracts\AiResponder;
@@ -115,6 +116,16 @@ final class CustomerMessageOrchestrator
 
         if ($conversationId === null) {
             return ['status' => 'duplicate'];
+        }
+
+        $inboundMessageId = (int) DB::table('ai_messaging_messages')
+            ->where('tenant_id', $incoming->tenantId)
+            ->where('conversation_id', $conversationId)
+            ->where('direction', 'inbound')
+            ->orderByDesc('id')
+            ->value('id');
+        if ($inboundMessageId > 0) {
+            event(new InboxMessageChanged($incoming->tenantId, $conversationId, $inboundMessageId, 'message.inbound'));
         }
 
         $channel = DB::table('ai_messaging_channels')
@@ -228,6 +239,16 @@ final class CustomerMessageOrchestrator
                     $this->scheduleFollowUp($incoming->tenantId, $conversationId);
                 }
             }, 3);
+
+            $outboundMessageId = (int) DB::table('ai_messaging_messages')
+                ->where('tenant_id', $incoming->tenantId)
+                ->where('conversation_id', $conversationId)
+                ->where('direction', 'outbound')
+                ->orderByDesc('id')
+                ->value('id');
+            if ($outboundMessageId > 0) {
+                event(new InboxMessageChanged($incoming->tenantId, $conversationId, $outboundMessageId, 'message.ai_reply'));
+            }
 
             return ['status' => 'replied', 'conversation_id' => $conversationId];
         } catch (\Throwable $exception) {
