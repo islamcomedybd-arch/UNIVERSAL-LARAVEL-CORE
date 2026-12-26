@@ -14,6 +14,8 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
         ->whereNumber('channel')->middleware('throttle:60,1')->name('provider-webhooks.verify');
     Route::post('/channels/{channel}/provider-webhook', [ProviderWebhookController::class, 'handle'])
         ->whereNumber('channel')->middleware('throttle:120,1')->name('provider-webhooks.handle');
+    Route::get('/channels/{channel}/verify-website', [ChannelManagementController::class, 'verifyWebsite'])
+        ->whereNumber('channel')->middleware('throttle:10,1')->name('channels.verify-website');
 
     Route::post('/channels/{channel}/inbound', InboundWebhookController::class)
         ->whereNumber('channel')
