@@ -196,7 +196,7 @@ final class CustomerMessageOrchestrator
             $credentials = json_decode(decrypt($channel->credentials_ciphertext), true, 512, JSON_THROW_ON_ERROR);
             $settings = json_decode($channel->settings ?? '[]', true) ?: [];
             $windowExpiresAt = $conversation->last_customer_message_at !== null
-                ? \\Illuminate\\Support\\Carbon::parse($conversation->last_customer_message_at)->addHours(24)->toIso8601String()
+                ? \Illuminate\Support\Carbon::parse($conversation->last_customer_message_at)->addHours(24)->toIso8601String()
                 : null;
             $providerMessageId = $adapter->send($incoming->contactId, new OutboundMessage($reply, [
                 'customer_service_window_expires_at' => $windowExpiresAt,
