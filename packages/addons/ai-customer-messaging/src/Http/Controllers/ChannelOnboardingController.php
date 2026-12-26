@@ -2,19 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Universal\\AiMessaging\\Http\\Controllers;
+namespace Universal\AiMessaging\Http\Controllers;
 
-use Illuminate\\Http\\JsonResponse;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Http;
-use Illuminate\\Validation\\Rule;
-use Illuminate\\Validation\\ValidationException;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Throwable;
-use Universal\\AiMessaging\\Services\\ChannelConfigurationManager;
-use Universal\\Core\\Authorization\\CoreAccess;
-use Universal\\Core\\Tenancy\\TenantContext;
+use Universal\AiMessaging\Services\ChannelConfigurationManager;
+use Universal\Core\Authorization\CoreAccess;
+use Universal\Core\Tenancy\TenantContext;
 
 final class ChannelOnboardingController
 {
@@ -192,7 +192,7 @@ final class ChannelOnboardingController
     private function verifyMeta(string $provider, array $credentials): array
     {
         $version = (string) config('ai-messaging.channels.meta_graph_version', 'v22.0');
-        if (! preg_match('/^v[0-9]{1,2}\\.[0-9]{1,2}$/', $version)) {
+        if (! preg_match('/^v[0-9]{1,2}\.[0-9]{1,2}$/', $version)) {
             throw new RuntimeException('Invalid Meta Graph API version.');
         }
         $id = (string) match ($provider) {
