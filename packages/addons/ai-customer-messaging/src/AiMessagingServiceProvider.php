@@ -5,6 +5,10 @@ declare(strict_types=1);
 namespace Universal\AiMessaging;
 
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Facades\Broadcast;
+use Illuminate\Support\Facades\DB;
+use Universal\Core\Authorization\CoreAccess;
+use Universal\Core\Tenancy\TenantContext;
 use Universal\AiMessaging\Adapters\InstagramAdapter;
 use Universal\AiMessaging\Adapters\MessengerAdapter;
 use Universal\AiMessaging\Adapters\TelegramAdapter;
