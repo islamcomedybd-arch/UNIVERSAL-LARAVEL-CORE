@@ -27,6 +27,11 @@ final class ProviderWebhookController
 
         abort_unless($mode === 'subscribe' && $expected !== '' && hash_equals($expected, $token) && $challenge !== '', 403);
 
+        DB::table('ai_messaging_channels')->where('id', $channel)->update([
+            'last_verified_at' => now(),
+            'updated_at' => now(),
+        ]);
+
         return response($challenge, Response::HTTP_OK)->header('Content-Type', 'text/plain');
     }
 
