@@ -67,7 +67,7 @@ Supported inbound event payloads currently include text messages for Messenger, 
 
 ## Tenant channel onboarding API
 
-The add-on exposes authenticated tenant-admin endpoints (Sanctum + the `ai-messaging.channels.manage` permission):
+The add-on exposes authenticated tenant-admin endpoints (Sanctum + `core.tenant` middleware + the `ai-messaging.channels.manage` permission). Send the selected tenant in the `X-Tenant-ID` request header; membership is rechecked by Core and by the add-on controller:
 
 - `GET /api/ai-messaging/channels` lists only the active tenant's channels and never returns credentials.
 - `POST /api/ai-messaging/channels` creates or reconfigures a channel in the disabled state. Provider credentials are encrypted at rest. The response returns a one-time setup secret; store it in a secret manager and do not log it.
