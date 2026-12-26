@@ -50,6 +50,7 @@ final class LeadPipelinePageController
             'tenants' => $available,
             'selectedTenantId' => $selected['id'],
             'canManage' => $this->access->allows($user, 'ai-messaging.leads.manage'),
+            'canViewAnalytics' => $this->access->allows($user, 'ai-messaging.analytics.view'),
         ]);
     }
 }
