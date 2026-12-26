@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
-use Universal\AiMessaging\Http\Controllers\InboxController;
+use Universal\AiMessaging\Http\Controllers\ChannelOnboardingController;\nuse Universal\AiMessaging\Http\Controllers\InboxController;
 use Universal\AiMessaging\Http\Controllers\InboundWebhookController;
 use Universal\AiMessaging\Http\Controllers\WebsiteWidgetController;
 use Universal\AiMessaging\Http\Controllers\ProviderWebhookController;
