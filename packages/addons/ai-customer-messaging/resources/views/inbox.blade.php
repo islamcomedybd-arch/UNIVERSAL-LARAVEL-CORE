@@ -108,7 +108,7 @@
     let searchTerm = '';
     let busy = false;
 
-    const headers = {'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId)};
+    const headers = {'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId),'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content};
     const showNotice = (text) => { notice.textContent = text; notice.style.display = text ? 'block' : 'none'; };
     const request = async (url, options = {}) => {
         const response = await fetch(url, {credentials:'same-origin', ...options, headers:{...headers, ...(options.headers || {})}});
