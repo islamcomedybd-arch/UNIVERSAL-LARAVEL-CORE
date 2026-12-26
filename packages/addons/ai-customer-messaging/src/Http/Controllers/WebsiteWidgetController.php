@@ -19,8 +19,12 @@ final class WebsiteWidgetController
         $record = $this->websiteChannel($channel);
         $origin = $this->validatedOrigin($request, $record);
         abort_if($origin === null, 403, 'This website origin is not allowed.');
-
-        $data = $request->validate(['visitor_id' => ['sometimes', 'uuid']]);
+        $data = $request->validate([
+            'key' => ['required', 'string', 'max:190'],
+            'visitor_id' => ['sometimes', 'uuid'],
+        ]);
+        $settings = json_decode($record->settings ?? '[]', true) ?: [];
+        abort_unless(hash_equals((string) $settings['widget_public_key'], $data['key']), 401, 'Invalid widget public key.');
         $visitorId = $data['visitor_id'] ?? (string) Str::uuid();
         $expiresAt = now()->addHours(12)->timestamp;
         $token = $this->issueToken($channel, $visitorId, $expiresAt);
@@ -32,6 +36,20 @@ final class WebsiteWidgetController
             'expires_at' => $expiresAt,
             'poll_interval_ms' => 4000,
         ]), $origin);
+    }
+
+    public function preflight(Request $request, int $channel): Response
+    {
+        $record = $this->websiteChannel($channel);
+        $origin = $this->validatedOrigin($request, $record);
+        abort_if($origin === null, 403, 'This website origin is not allowed.');
+
+        return response('', Response::HTTP_NO_CONTENT)
+            ->header('Access-Control-Allow-Origin', $origin)
+            ->header('Vary', 'Origin')
+            ->header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
+            ->header('Access-Control-Allow-Headers', 'Content-Type')
+            ->header('Access-Control-Max-Age', '600');
     }
 
     public function send(Request $request, int $channel, CustomerMessageOrchestrator $orchestrator): JsonResponse
