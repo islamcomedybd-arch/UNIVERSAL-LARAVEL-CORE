@@ -13,12 +13,14 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
         ->middleware('throttle:120,1')
         ->name('webhooks.inbound');
 
-    Route::prefix('widget/{channel}')->whereNumber('channel')->middleware('throttle:30,1')->name('widget.')->group(function (): void {
-        Route::options('/{any?}', [WebsiteWidgetController::class, 'preflight'])->where('any', '.*')->name('preflight');
-        Route::get('/bootstrap', [WebsiteWidgetController::class, 'bootstrap'])->name('bootstrap');
-        Route::post('/messages', [WebsiteWidgetController::class, 'send'])->name('messages.send');
-        Route::get('/messages', [WebsiteWidgetController::class, 'messages'])->name('messages.index');
-    });
+    Route::options('/widget/{channel}/{any?}', [WebsiteWidgetController::class, 'preflight'])
+        ->whereNumber('channel')->where('any', '.*')->middleware('throttle:30,1')->name('widget.preflight');
+    Route::get('/widget/{channel}/bootstrap', [WebsiteWidgetController::class, 'bootstrap'])
+        ->whereNumber('channel')->middleware('throttle:30,1')->name('widget.bootstrap');
+    Route::post('/widget/{channel}/messages', [WebsiteWidgetController::class, 'send'])
+        ->whereNumber('channel')->middleware('throttle:30,1')->name('widget.messages.send');
+    Route::get('/widget/{channel}/messages', [WebsiteWidgetController::class, 'messages'])
+        ->whereNumber('channel')->middleware('throttle:30,1')->name('widget.messages.index');
 
     Route::middleware(['auth:sanctum', 'throttle:120,1'])->prefix('inbox')->name('inbox.')->group(function (): void {
         Route::get('/conversations', [InboxController::class, 'index'])->name('conversations.index');
