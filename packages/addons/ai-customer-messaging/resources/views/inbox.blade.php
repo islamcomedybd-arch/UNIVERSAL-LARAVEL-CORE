@@ -41,7 +41,7 @@
 <body>
 <header>
     <strong>Universal Core · AI Messaging</strong>
-    <a href="{{ url('/dashboard') }}">Back to dashboard</a>
+    <nav><a href="{{ url('/admin/ai-messaging/channels') }}?tenant_id={{ $selectedTenantId }}">Channel connections</a> · <a href="{{ url('/dashboard') }}">Dashboard</a></nav>
 </header>
 <main>
     <div class="toolbar">

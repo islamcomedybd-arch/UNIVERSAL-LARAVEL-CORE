@@ -121,3 +121,8 @@ Messenger and Instagram webhook events now process Meta `delivery.mids` and `rea
 ## Browser unified inbox
 
 The add-on includes a responsive, accessible browser inbox at `/admin/ai-messaging/inbox`. It requires a verified signed-in user and a tenant role with `ai-messaging.inbox.view`. The page lists only active tenant memberships that grant inbox-view permission; the workspace selector switches tenant context. Reply, assignment and status actions are shown only when the corresponding tenant permissions are granted. The page uses the tenant-scoped inbox API and refreshes the conversation list/messages every eight seconds (polling, not WebSockets). Attachments, template selection UI, typing indicators and push notifications are not included in this browser view yet.
+
+
+## Browser channel settings
+
+Tenant administrators with `ai-messaging.channels.manage` can open `/admin/ai-messaging/channels` to configure Messenger, Instagram, WhatsApp Cloud API, Telegram and Website Chat connections. The screen submits credentials to the protected channel API, lists only non-secret connection state, supports Telegram verification and explicit enable/disable actions, and displays Meta webhook and Website ownership-proof instructions. Secrets are never prefilled or displayed after saving. The page is credential-based setup; it does not implement Meta OAuth consent, provider app review or automatic Telegram `setWebhook` registration.
