@@ -29,8 +29,6 @@ return new class extends Migration
                 ->references(['id', 'tenant_id'])->on('ai_messaging_conversations')->cascadeOnDelete();
             $table->foreign(['message_id', 'tenant_id'], 'ai_msg_attachments_message_tenant_fk')
                 ->references(['id', 'tenant_id'])->on('ai_messaging_messages')->cascadeOnDelete();
-            $table->foreign(['tenant_id', 'uploaded_by'], 'ai_msg_attachments_uploader_tenant_fk')
-                ->references(['tenant_id', 'user_id'])->on('user_tenants')->nullOnDelete();
         });
     }
 
