@@ -11,14 +11,16 @@ use Illuminate\Validation\Rule;
 use Universal\AiMessaging\Contracts\ChannelAdapterRegistry;
 use Universal\AiMessaging\DTO\OutboundMessage;
 use Universal\Core\Tenancy\TenantContext;
+use Universal\Core\Authorization\CoreAccess;
 
 final class InboxController
 {
-    public function __construct(private readonly TenantContext $tenantContext) {}
+    public function __construct(private readonly TenantContext $tenantContext, private readonly CoreAccess $access) {}
 
     public function index(Request $request): JsonResponse
     {
         $tenantId = $this->tenantId();
+        $this->authorize($request, 'ai-messaging.inbox.view');
         $filters = $request->validate([
             'status' => ['sometimes', 'string', Rule::in(['open', 'pending', 'closed'])],
             'channel_id' => ['sometimes', 'integer', 'min:1'],
@@ -77,6 +79,7 @@ final class InboxController
     public function show(int $conversation, Request $request): JsonResponse
     {
         $tenantId = $this->tenantId();
+        $this->authorize($request, 'ai-messaging.inbox.view');
         $record = DB::table('ai_messaging_conversations')
             ->where('tenant_id', $tenantId)->where('id', $conversation)->first();
 
@@ -101,6 +104,7 @@ final class InboxController
     public function assign(int $conversation, Request $request): JsonResponse
     {
         $tenantId = $this->tenantId();
+        $this->authorize($request, 'ai-messaging.inbox.assign');
         $data = $request->validate(['user_id' => ['nullable', 'integer', 'min:1']]);
         $assignee = $data['user_id'] ?? null;
 
@@ -125,6 +129,7 @@ final class InboxController
     {
         $data = $request->validate(['status' => ['required', 'string', Rule::in(['open', 'pending', 'closed'])]]);
         $tenantId = $this->tenantId();
+        $this->authorize($request, 'ai-messaging.inbox.manage');
         $updated = DB::table('ai_messaging_conversations')->where('tenant_id', $tenantId)
             ->where('id', $conversation)->update([
                 'status' => $data['status'],
@@ -140,6 +145,7 @@ final class InboxController
     {
         $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:4000']]);
         $tenantId = $this->tenantId();
+        $this->authorize($request, 'ai-messaging.inbox.reply');
         $record = DB::table('ai_messaging_conversations')
             ->where('tenant_id', $tenantId)->where('id', $conversation)->first();
         abort_if($record === null, 404);
@@ -192,13 +198,19 @@ final class InboxController
         return response()->json(['status' => 'sent', 'message_id' => $messageId], 201);
     }
 
+    private function authorize(Request $request, string $permission): void
+    {
+        $user = $request->user();
+        abort_unless($user !== null && $this->access->allows($user, $permission), 403, 'The required tenant permission is missing.');
+    }
+
     private function tenantId(): int
     {
         $tenantId = $this->tenantContext->tenantId();
         abort_if($tenantId === null, 403, 'An authenticated tenant context is required.');
 
         $member = DB::table('user_tenants')->where('tenant_id', $tenantId)
-            ->where('user_id', auth()->id())->exists();
+            ->where('user_id', auth()->id())->where('status', 'active')->exists();
         abort_unless($member, 403, 'Tenant membership is required.');
 
         return $tenantId;
