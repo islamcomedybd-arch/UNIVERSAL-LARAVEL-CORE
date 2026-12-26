@@ -116,3 +116,8 @@ The native WhatsApp webhook handler also consumes `statuses` events. It matches 
 ## Meta Messenger and Instagram delivery/read receipts
 
 Messenger and Instagram webhook events now process Meta `delivery.mids` and `read.watermark` receipts. Updates are constrained by tenant, channel and customer contact; configured page/business account IDs are matched before processing. Read watermarks update only outbound messages sent before the provider watermark. Status changes are monotonic, so a late delivery callback cannot downgrade a message already marked read.
+
+
+## Browser unified inbox
+
+The add-on includes a responsive, accessible browser inbox at `/admin/ai-messaging/inbox`. It requires a verified signed-in user and a tenant role with `ai-messaging.inbox.view`. The page lists only active tenant memberships that grant inbox-view permission; the workspace selector switches tenant context. Reply, assignment and status actions are shown only when the corresponding tenant permissions are granted. The page uses the tenant-scoped inbox API and refreshes the conversation list/messages every eight seconds (polling, not WebSockets). Attachments, template selection UI, typing indicators and push notifications are not included in this browser view yet.
