@@ -283,7 +283,8 @@
     });
 
     refresh();
-    if (!window.Echo) window.setInterval(refresh, 8000);
+    // Keep a low-frequency recovery refresh in case the websocket disconnects or an event is missed.
+    window.setInterval(refresh, window.Echo ? 30000 : 8000);
 })();
 </script>
 </body>
