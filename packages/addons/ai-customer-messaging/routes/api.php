@@ -45,5 +45,7 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
         Route::post('/conversations/{conversation}/assignment', [InboxController::class, 'assign'])->whereNumber('conversation')->name('conversations.assign');
         Route::patch('/conversations/{conversation}/status', [InboxController::class, 'setStatus'])->whereNumber('conversation')->name('conversations.status');
         Route::post('/conversations/{conversation}/messages', [InboxController::class, 'reply'])->whereNumber('conversation')->name('conversations.reply');
+        Route::post('/conversations/{conversation}/attachments', [InboxAttachmentController::class, 'store'])->whereNumber('conversation')->name('conversations.attachments.store');
+        Route::get('/attachments/{attachment}/download', [InboxAttachmentController::class, 'download'])->whereNumber('attachment')->name('attachments.download');
     });
 });
