@@ -107,6 +107,7 @@
     let currentStatus = '';
     let searchTerm = '';
     let busy = false;
+    let activeRealtimeChannel = null;
 
     const headers = {'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId)};
     const showNotice = (text) => { notice.textContent = text; notice.style.display = text ? 'block' : 'none'; };
@@ -191,8 +192,20 @@
         send.disabled = reply.disabled;
     }
 
+    function subscribeRealtime() {
+        if (!window.Echo || !selectedId) return;
+        if (activeRealtimeChannel) window.Echo.leave(activeRealtimeChannel);
+        activeRealtimeChannel = 'tenants.' + tenantId + '.ai-messaging.' + selectedId;
+        window.Echo.private(activeRealtimeChannel).listen('.ai-messaging.inbox.updated', (event) => {
+            if (Number(event.tenant_id) === Number(tenantId) && Number(event.conversation_id) === Number(selectedId)) {
+                refresh();
+            }
+        });
+    }
+
     async function selectConversation(id) {
         selectedId = id; showNotice('');
+        subscribeRealtime();
         try { await loadList(); await loadConversation(); }
         catch (error) { showNotice(error.message); }
     }
@@ -270,7 +283,7 @@
     });
 
     refresh();
-    window.setInterval(refresh, 8000);
+    if (!window.Echo) window.setInterval(refresh, 8000);
 })();
 </script>
 </body>
