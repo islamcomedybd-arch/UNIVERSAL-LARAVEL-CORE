@@ -27,7 +27,7 @@
     </style>
 </head>
 <body>
-<header><strong>Universal Core · Messaging Channels</strong><a href="{{ url('/admin/ai-messaging/inbox') }}?tenant_id={{ $selectedTenantId }}">Open inbox</a></header>
+<header><strong>Universal Core · Messaging Channels</strong><nav><a href="{{ url('/admin/ai-messaging/inbox') }}?tenant_id={{ $selectedTenantId }}">Open inbox</a> · <a href="{{ url('/admin/ai-messaging/leads') }}?tenant_id={{ $selectedTenantId }}">Lead pipeline</a></nav></header>
 <main>
     <div class="top">
         <h1>Channel connections</h1>
