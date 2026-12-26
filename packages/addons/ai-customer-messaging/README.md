@@ -1,39 +1,28 @@
 # AI Customer Messaging & Sales Automation
 
-Independent tenant-aware add-on for Universal Laravel Core. It does not depend on Newspaper, Ecommerce, LMS or another product package.
+Independent add-on for tenant-scoped customer messaging, AI-assisted replies, product catalogue answers and consent-based lead follow-ups.
 
-## Capabilities in this foundation
+## Unified inbox API
 
-- Unified tenant-scoped conversation, message, channel, product-catalog and follow-up storage.
-- Encrypted channel credentials using Laravel application encryption.
-- Adapter contracts and outbound adapters for Meta Messenger, Instagram Messaging, WhatsApp Cloud API, Telegram Bot API and Website Chat.
-- OpenAI-compatible AI responder with HTTPS-only endpoint validation, bounded timeouts/tokens and short conversation history.
-- Product answers are grounded in a tenant's imported catalogue snapshot. The system prompt forbids invented prices, availability, discounts, delivery promises or claims of completed transactions.
-- Human takeover: assigned conversations and paused/closed conversations do not receive AI replies.
-- Follow-up scheduling is opt-in only, rate-limited per lead, idempotent and cancellable after recent customer activity or human assignment.
-- Tenant-aware composite foreign keys prevent cross-tenant channel/conversation/message/follow-up relationships.
+All inbox routes require an authenticated Sanctum session/token and an active Core tenant context. The controller independently verifies that the authenticated user belongs to the selected tenant. Records are always constrained by that tenant.
 
-## Install
+- `GET /api/ai-messaging/inbox/conversations` — paginated conversation list; optional `status`, `channel_id`, `assigned=mine|unassigned|all`, `q`, and `per_page` filters.
+- `GET /api/ai-messaging/inbox/conversations/{id}` — conversation plus paginated message history.
+- `POST /api/ai-messaging/inbox/conversations/{id}/assignment` — assign to a tenant member with `user_id`, or `null` to unassign.
+- `PATCH /api/ai-messaging/inbox/conversations/{id}/status` — set `open`, `pending`, or `closed`.
+- `POST /api/ai-messaging/inbox/conversations/{id}/messages` — send a human reply; sending claims the conversation for the authenticated user and clears any AI processing lease.
 
-Add this package path as a Composer path repository in the host application, then require the package name universal/addon-ai-customer-messaging. Enable Laravel package discovery and run:
+The inbox API is a backend integration surface, not a finished browser UI. Host applications should apply their own fine-grained permission policy before exposing these routes to staff roles. Provider-specific delivery windows and template restrictions must be respected by the relevant channel adapter before enabling production sending.
 
-    php artisan vendor:publish --tag=ai-messaging-config
-    php artisan migrate
+## Existing capabilities
 
-Set AI_MESSAGING_ENABLED=true, AI_MESSAGING_AI_API_KEY and AI_MESSAGING_AI_MODEL. Keep APP_KEY stable and backed up; channel credentials are encrypted with Laravel Crypt. Configure channel credentials through a trusted tenant-admin interface using ChannelConfigurationManager. Each channel starts disabled and requires an explicit verification step before enablement. Per-channel AI automation and follow-up switches both default to false. Never commit secrets.
+- Tenant-scoped channels, conversations, inbound/outbound messages, catalogue snapshots and follow-up persistence.
+- Encrypted provider credentials and disabled-by-default channel onboarding.
+- Outbound adapters for Messenger, Instagram, WhatsApp Cloud API, Telegram and Website Chat.
+- OpenAI-compatible responder with bounded timeout/token settings and grounded catalogue prompt rules.
+- Signed inbound relay endpoint with replay protection.
+- Human takeover, duplicate event handling and consent-based follow-up cancellation.
 
-## Channel integration boundary
+## Production boundaries
 
-Outbound adapters are provided for the five requested channels. Provider-specific webhook verification, inbound event normalization, Meta app review/permissions, WhatsApp template-message compliance, Instagram/Messenger account eligibility and Website Chat's browser widget/realtime delivery require provider credentials and deployment-specific callback configuration. Do not expose the normalized inbound orchestrator directly to unauthenticated callers. A signed relay endpoint is provided at POST /api/ai-messaging/channels/{channel}/inbound. It verifies the Core HMAC timestamp/nonce signature and replay protection before accepting a normalized inbound payload. Provider-native callbacks must be verified by the connector/relay first; never forward unverified events.
-
-The Website adapter records outbound messages in the unified inbox; a browser widget and authenticated polling/broadcast endpoint are a separate UI integration.
-
-## Product catalogue and automation
-
-Import product facts into ai_messaging_products from the host product's catalogue adapter. This package deliberately does not query Ecommerce tables directly. Prices and availability should be refreshed by the host's catalogue sync job. Missing facts are escalated to a human rather than invented.
-
-Follow-ups are sent only when the customer has opted in and the channel-level follow-up switch is enabled. Explicit opt-out cancels pending work. Run ai-messaging:dispatch-followups on a scheduler/cron. Human assignment, closed conversations, revoked opt-in and recent customer activity cancel pending follow-ups.
-
-## Not a completed SaaS inbox
-
-This is the independent backend foundation and outbound connector layer, not yet a turnkey hosted product. The tenant admin inbox UI, channel onboarding/OAuth flows, provider-native inbound webhook controllers and signature verification, website chat widget, product sync adapters for specific Ecommerce products, queue-backed retry/dead-letter handling, analytics dashboards and end-to-end sandbox tests remain follow-on work. Configure provider policies and legal consent before enabling automated follow-ups.
+Native Meta/Telegram webhook verification and normalization, OAuth onboarding, provider review/permissions, WhatsApp template policy, provider sandbox runs, Website Chat widget delivery/realtime transport, analytics and polished admin UI remain separate integration work. Website Chat currently persists outbound references; it is not a fully delivered widget.
