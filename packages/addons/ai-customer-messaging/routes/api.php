@@ -8,6 +8,7 @@ use Universal\AiMessaging\Http\Controllers\ChannelManagementController;
 use Universal\AiMessaging\Http\Controllers\InboundWebhookController;
 use Universal\AiMessaging\Http\Controllers\WebsiteWidgetController;
 use Universal\AiMessaging\Http\Controllers\ProviderWebhookController;
+use Universal\AiMessaging\Http\Controllers\InboxAttachmentController;
 
 Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): void {
     Route::get('/channels/{channel}/provider-webhook', [ProviderWebhookController::class, 'verify'])
