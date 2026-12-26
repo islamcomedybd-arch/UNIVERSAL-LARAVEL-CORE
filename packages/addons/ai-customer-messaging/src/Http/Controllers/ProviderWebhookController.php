@@ -214,13 +214,16 @@ final class ProviderWebhookController
 
         foreach ((array) ($payload['entry'] ?? []) as $entry) {
             foreach ((array) ($entry['messaging'] ?? []) as $event) {
+                if (! is_array($event)) {
+                    continue;
+                }
                 $contactId = (string) ($event['sender']['id'] ?? '');
                 $recipientId = (string) ($event['recipient']['id'] ?? '');
                 if ($contactId === '' || ($expectedAccount !== '' && ! hash_equals($expectedAccount, $recipientId))) {
                     continue;
                 }
 
-                $delivery = $event['delivery'] ?? [];
+                $delivery = is_array($event['delivery'] ?? null) ? $event['delivery'] : [];
                 $mids = array_values(array_filter((array) ($delivery['mids'] ?? []), 'is_string'));
                 foreach ($mids as $messageId) {
                     $updated += $this->updateMetaReceipt($tenantId, $channelId, $contactId, $messageId, 'delivered', $delivery['watermark'] ?? null);
@@ -229,7 +232,7 @@ final class ProviderWebhookController
                     $updated += $this->updateMetaReceipt($tenantId, $channelId, $contactId, null, 'delivered', $delivery['watermark']);
                 }
 
-                $read = $event['read'] ?? [];
+                $read = is_array($event['read'] ?? null) ? $event['read'] : [];
                 if (isset($read['watermark']) && is_numeric($read['watermark'])) {
                     $updated += $this->updateMetaReceipt($tenantId, $channelId, $contactId, null, 'read', $read['watermark']);
                 }
