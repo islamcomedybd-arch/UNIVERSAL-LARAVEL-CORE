@@ -4,11 +4,8 @@ declare(strict_types=1);
 
 namespace Universal\AiMessaging\Events;
 
-use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
-use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Queue\SerializesModels;
 
 final class InboxMessageChanged implements ShouldBroadcastNow
 {
