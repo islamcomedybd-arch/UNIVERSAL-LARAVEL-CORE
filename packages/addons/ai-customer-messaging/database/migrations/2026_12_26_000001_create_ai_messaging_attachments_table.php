@@ -10,6 +10,10 @@ return new class extends Migration
 {
     public function up(): void
     {
+        Schema::table('ai_messaging_messages', function (Blueprint $table): void {
+            $table->unique(['id', 'tenant_id'], 'ai_msg_messages_id_tenant_unique');
+        });
+
         Schema::create('ai_messaging_attachments', function (Blueprint $table): void {
             $table->id();
             $table->foreignId('tenant_id')->constrained()->cascadeOnDelete();
@@ -35,5 +39,8 @@ return new class extends Migration
     public function down(): void
     {
         Schema::dropIfExists('ai_messaging_attachments');
+        Schema::table('ai_messaging_messages', function (Blueprint $table): void {
+            $table->dropUnique('ai_msg_messages_id_tenant_unique');
+        });
     }
 };
