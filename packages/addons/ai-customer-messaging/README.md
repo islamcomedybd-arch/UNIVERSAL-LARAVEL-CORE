@@ -106,3 +106,8 @@ Automated WhatsApp follow-ups run outside the customer-service window and theref
 ```
 
 Only configure a template that has been approved in the WhatsApp Business Manager for the connected business/phone number. If no follow-up template is configured, the due follow-up is marked failed and no free-form message is sent. Template approval, locale availability and business-specific policy remain the operator's responsibility; live Meta sandbox verification is still required before production.
+
+
+## WhatsApp delivery and read receipts
+
+The native WhatsApp webhook handler also consumes `statuses` events. It matches the provider message ID only within the channel's tenant and (when configured) the exact phone-number ID, then updates the outbound message's `delivery_status` and records the latest provider status timestamp/errors in message metadata. Receipt transitions are monotonic: a late `sent` or `delivered` callback cannot downgrade a message already marked `read`; a failure callback cannot overwrite a delivered/read state. Unknown message IDs and unsupported status values are ignored.

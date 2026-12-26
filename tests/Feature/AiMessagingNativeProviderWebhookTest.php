@@ -16,6 +16,7 @@ final class AiMessagingNativeProviderWebhookTest extends TestCase
 
     private int $telegramChannel;
     private int $messengerChannel;
+    private int $whatsappChannel;
     private string $telegramSecret = 'telegram-secret-token-1234567890';
     private string $appSecret = 'meta-app-secret-for-tests';
 
@@ -37,6 +38,11 @@ final class AiMessagingNativeProviderWebhookTest extends TestCase
             'app_secret' => $this->appSecret,
             'page_id' => 'page-123',
             'webhook_verify_token' => 'verify-token-123',
+        ]);
+        $this->whatsappChannel = $this->channel((int) $tenant->id, 'whatsapp', [
+            'app_secret' => $this->appSecret,
+            'phone_number_id' => 'phone-123',
+            'access_token' => 'whatsapp-test-token',
         ]);
     }
 
@@ -103,6 +109,76 @@ final class AiMessagingNativeProviderWebhookTest extends TestCase
             'provider_message_id' => 'messenger:'.$this->messengerChannel.':mid.abc',
             'body' => 'Hello Messenger',
             'direction' => 'inbound',
+        ]);
+    }
+
+    public function test_whatsapp_delivery_receipts_update_status_without_regression(): void
+    {
+        $tenantId = (int) DB::table('ai_messaging_channels')->where('id', $this->whatsappChannel)->value('tenant_id');
+        $conversationId = (int) DB::table('ai_messaging_conversations')->insertGetId([
+            'tenant_id' => $tenantId,
+            'channel_id' => $this->whatsappChannel,
+            'external_contact_id' => '8801700000000',
+            'status' => 'open',
+            'follow_up_opt_in' => false,
+            'last_message_at' => now(),
+            'last_customer_message_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('ai_messaging_messages')->insert([
+            'tenant_id' => $tenantId,
+            'conversation_id' => $conversationId,
+            'direction' => 'outbound',
+            'provider_message_id' => 'wamid.receipt-1',
+            'message_type' => 'text',
+            'body' => 'Hello',
+            'metadata' => json_encode([], JSON_THROW_ON_ERROR),
+            'delivery_status' => 'sent',
+            'sent_at' => now(),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $payload = [
+            'object' => 'whatsapp_business_account',
+            'entry' => [[
+                'changes' => [[
+                    'value' => [
+                        'metadata' => ['phone_number_id' => 'phone-123'],
+                        'statuses' => [[
+                            'id' => 'wamid.receipt-1',
+                            'status' => 'read',
+                            'timestamp' => (string) now()->timestamp,
+                        ]],
+                    ],
+                ]],
+            ]],
+        ];
+        $raw = json_encode($payload, JSON_THROW_ON_ERROR);
+        $signature = 'sha256='.hash_hmac('sha256', $raw, $this->appSecret);
+
+        $this->call('POST', "/api/ai-messaging/channels/{$this->whatsappChannel}/provider-webhook", [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => $signature,
+        ], $raw)->assertAccepted()->assertJsonPath('statuses_updated', 1);
+
+        self::assertDatabaseHas('ai_messaging_messages', [
+            'provider_message_id' => 'wamid.receipt-1',
+            'delivery_status' => 'read',
+        ]);
+
+        $payload['entry'][0]['changes'][0]['value']['statuses'][0]['status'] = 'delivered';
+        $raw = json_encode($payload, JSON_THROW_ON_ERROR);
+        $signature = 'sha256='.hash_hmac('sha256', $raw, $this->appSecret);
+        $this->call('POST', "/api/ai-messaging/channels/{$this->whatsappChannel}/provider-webhook", [], [], [], [
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_X_HUB_SIGNATURE_256' => $signature,
+        ], $raw)->assertAccepted()->assertJsonPath('statuses_updated', 0);
+
+        self::assertDatabaseHas('ai_messaging_messages', [
+            'provider_message_id' => 'wamid.receipt-1',
+            'delivery_status' => 'read',
         ]);
     }
 

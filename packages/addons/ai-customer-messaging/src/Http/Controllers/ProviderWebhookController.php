@@ -62,6 +62,9 @@ final class ProviderWebhookController
             'messenger', 'instagram' => $this->metaMessages($payload, $channel, $record->provider, $credentials),
             default => [],
         };
+        $statusesUpdated = $record->provider === 'whatsapp'
+            ? $this->processWhatsAppStatuses($payload, (int) $record->tenant_id, $credentials)
+            : 0;
 
         $accepted = 0;
         foreach ($messages as $message) {
@@ -79,7 +82,8 @@ final class ProviderWebhookController
         return response()->json([
             'status' => 'accepted',
             'accepted' => $accepted,
-            'ignored' => max(0, $this->eventCount($payload, $record->provider) - $accepted),
+            'ignored' => max(0, $this->eventCount($payload, $record->provider) - $accepted - $statusesUpdated),
+            'statuses_updated' => $statusesUpdated,
         ], Response::HTTP_ACCEPTED);
     }
 
@@ -194,6 +198,78 @@ final class ProviderWebhookController
         return $messages;
     }
 
+    private function processWhatsAppStatuses(array $payload, int $tenantId, array $credentials): int
+    {
+        if (($payload['object'] ?? null) !== 'whatsapp_business_account') {
+            return 0;
+        }
+
+        $updated = 0;
+        $ranks = ['received' => 0, 'sent' => 1, 'delivered' => 2, 'read' => 3];
+        foreach ((array) ($payload['entry'] ?? []) as $entry) {
+            foreach ((array) ($entry['changes'] ?? []) as $change) {
+                $value = $change['value'] ?? [];
+                $phoneId = (string) ($value['metadata']['phone_number_id'] ?? '');
+                if (isset($credentials['phone_number_id'])
+                    && ! hash_equals((string) $credentials['phone_number_id'], $phoneId)) {
+                    continue;
+                }
+
+                foreach ((array) ($value['statuses'] ?? []) as $statusEvent) {
+                    $messageId = (string) ($statusEvent['id'] ?? '');
+                    $status = (string) ($statusEvent['status'] ?? '');
+                    if ($messageId === '' || ! in_array($status, ['sent', 'delivered', 'read', 'failed'], true)) {
+                        continue;
+                    }
+
+                    $message = DB::table('ai_messaging_messages')
+                        ->where('tenant_id', $tenantId)
+                        ->where('provider_message_id', $messageId)
+                        ->where('direction', 'outbound')
+                        ->first();
+                    if ($message === null) {
+                        continue;
+                    }
+
+                    $current = (string) $message->delivery_status;
+                    $currentRank = $ranks[$current] ?? 0;
+                    $nextRank = $ranks[$status] ?? -1;
+                    if ($current === 'failed' && in_array($status, ['sent', 'failed'], true)) {
+                        continue;
+                    }
+                    if ($status === 'failed') {
+                        if ($currentRank >= 2 || $current === 'failed') {
+                            continue;
+                        }
+                    } elseif ($nextRank <= $currentRank) {
+                        continue;
+                    }
+
+                    $metadata = json_decode((string) ($message->metadata ?? '{}'), true);
+                    $metadata = is_array($metadata) ? $metadata : [];
+                    $metadata['provider_status'] = [
+                        'status' => $status,
+                        'timestamp' => isset($statusEvent['timestamp']) ? (string) $statusEvent['timestamp'] : null,
+                        'errors' => array_slice(is_array($statusEvent['errors'] ?? null) ? $statusEvent['errors'] : [], 0, 5),
+                    ];
+
+                    $changed = DB::table('ai_messaging_messages')
+                        ->where('tenant_id', $tenantId)
+                        ->where('id', $message->id)
+                        ->where('delivery_status', $current)
+                        ->update([
+                            'delivery_status' => $status,
+                            'metadata' => json_encode($metadata, JSON_THROW_ON_ERROR),
+                            'updated_at' => now(),
+                        ]);
+                    $updated += $changed;
+                }
+            }
+        }
+
+        return $updated;
+    }
+
     private function normalized(string $provider, int $channel, string $contact, string $nativeId, string $text, mixed $name): array
     {
         return [
@@ -214,7 +290,7 @@ final class ProviderWebhookController
         foreach ((array) ($payload['entry'] ?? []) as $entry) {
             if ($provider === 'whatsapp') {
                 foreach ((array) ($entry['changes'] ?? []) as $change) {
-                    $count += count((array) ($change['value']['messages'] ?? []));
+                    $count += count((array) ($change['value']['messages'] ?? [])) + count((array) ($change['value']['statuses'] ?? []));
                 }
             } else {
                 $count += count((array) ($entry['messaging'] ?? []));
