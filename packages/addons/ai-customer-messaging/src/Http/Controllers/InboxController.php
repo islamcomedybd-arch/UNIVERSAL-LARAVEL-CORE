@@ -110,7 +110,7 @@ final class InboxController
 
         if ($assignee !== null) {
             $member = DB::table('user_tenants')->where('tenant_id', $tenantId)
-                ->where('user_id', $assignee)->exists();
+                ->where('user_id', $assignee)->where('status', 'active')->exists();
             abort_unless($member, 422, 'The selected user is not a member of this tenant.');
         }
 
