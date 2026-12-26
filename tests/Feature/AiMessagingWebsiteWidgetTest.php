@@ -15,7 +15,7 @@ final class AiMessagingWebsiteWidgetTest extends TestCase
     use RefreshDatabase;
 
     private int $channelId;
-    private string $publicKey = 'widget-public-key-'.'x'.str_repeat('p', 40);
+    private string $publicKey = 'widget-public-key-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
     private string $origin = 'https://shop.example.test';
 
     protected function setUp(): void
