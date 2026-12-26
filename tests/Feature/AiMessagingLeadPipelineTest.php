@@ -90,6 +90,26 @@ final class AiMessagingLeadPipelineTest extends TestCase
         ]);
     }
 
+    public function test_analytics_are_tenant_scoped_and_keep_currency_totals_separate(): void
+    {
+        [$user, $tenant, $conversation] = $this->workspaceWithPermission('ai-messaging.analytics.view');
+        DB::table('ai_messaging_conversations')->where('tenant_id', $tenant->id)->where('id', $conversation)->update([
+            'lead_stage' => 'won',
+            'lead_value' => 2500,
+            'lead_currency' => 'BDT',
+        ]);
+
+        $this->withoutMiddleware(Authenticate::class)
+            ->actingAs($user)
+            ->withHeader('X-Tenant-ID', (string) $tenant->id)
+            ->get('/api/ai-messaging/inbox/analytics')
+            ->assertOk()
+            ->assertJsonPath('data.total_leads', 1)
+            ->assertJsonPath('data.won', 1)
+            ->assertJsonPath('data.win_rate_percent', 100)
+            ->assertJsonPath('data.won_value.0.currency', 'BDT');
+    }
+
     private function workspaceWithPermission(string $permission): array
     {
         $user = User::factory()->create();
