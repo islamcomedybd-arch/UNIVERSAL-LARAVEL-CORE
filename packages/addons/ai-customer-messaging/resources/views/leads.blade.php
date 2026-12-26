@@ -12,7 +12,7 @@ main{max-width:1600px;margin:22px auto;padding:0 18px}.toolbar{display:flex;alig
 h1{font-size:23px;margin:0}.toolbar input,.toolbar select,.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:8px;padding:9px 11px;background:#fff;color:var(--ink);font:inherit}
 .toolbar .search{min-width:250px;flex:1;max-width:420px}.workspace select{min-width:180px}
 .notice{padding:10px 12px;border-radius:8px;background:#fff4df;color:#735116;margin-bottom:14px;display:none}.notice.success{background:#eaf7ef;color:#1e6940}
-.board{display:grid;grid-template-columns:repeat(7,minmax(230px,1fr));gap:12px;align-items:start;overflow-x:auto;padding-bottom:12px}
+.metrics{display:grid;grid-template-columns:repeat(5,minmax(150px,1fr));gap:10px;margin:0 0 16px}.metric{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}.metric small{display:block;color:var(--muted);font-size:11px}.metric strong{display:block;font-size:19px;margin-top:4px;overflow-wrap:anywhere}.board{display:grid;grid-template-columns:repeat(7,minmax(230px,1fr));gap:12px;align-items:start;overflow-x:auto;padding-bottom:12px}
 .column{background:#edf2f5;border:1px solid var(--line);border-radius:12px;min-height:400px;padding:10px}
 .column-head{display:flex;justify-content:space-between;align-items:center;padding:4px 3px 10px;font-weight:700}.count{font-size:11px;background:#fff;border-radius:99px;padding:2px 8px;color:var(--muted)}
 .lead{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:9px;box-shadow:0 3px 12px #0b304008}
@@ -24,7 +24,7 @@ button{border:1px solid var(--line);border-radius:7px;background:#fff;color:var(
 button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}button:disabled{opacity:.45;cursor:not-allowed}
 .history{font-size:11px;color:var(--muted);margin-top:8px}.history p{margin:5px 0;padding:6px;background:#f7fafb;border-radius:6px;white-space:pre-wrap;overflow-wrap:anywhere}
 .empty{color:var(--muted);font-size:12px;text-align:center;padding:24px 6px}
-@media(max-width:700px){main{padding:0 10px;margin:12px auto}header{padding:0 12px}.board{grid-template-columns:repeat(7,minmax(220px,78vw))}}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,minmax(130px,1fr))}}@media(max-width:700px){main{padding:0 10px;margin:12px auto}header{padding:0 12px}.board{grid-template-columns:repeat(7,minmax(220px,78vw))}}
 </style>
 </head>
 <body>
@@ -45,11 +45,14 @@ button.primary{background:var(--brand);color:#fff;border-color:var(--brand)}butt
 <input id="search" class="search" type="search" placeholder="Search customer, email or contact" aria-label="Search leads">
 </div>
 <p id="notice" class="notice" role="status"></p>
+@if ($canViewAnalytics)
+<section id="metrics" class="metrics" aria-label="Lead analytics"><p class="sub">Loading sales metrics…</p></section>
+@endif
 <section id="board" class="board" aria-label="Lead stages"></section>
 </main>
 <script>
 (() => {
-const tenantId=@json($selectedTenantId), canManage=@json($canManage);
+const tenantId=@json($selectedTenantId), canManage=@json($canManage), canViewAnalytics=@json($canViewAnalytics);
 const stages=[
  ['new','New'],['qualified','Qualified'],['proposal','Proposal'],['negotiation','Negotiation'],['nurture','Nurture'],['won','Won'],['lost','Lost']
 ];
@@ -130,6 +133,23 @@ async function loadActivities(id,target){
   if(!result.data?.length)target.append(el('p','','No activity recorded yet.'));
  }catch(e){showNotice(e.message);}
 }
+async function loadMetrics(){
+ if(!canViewAnalytics)return;
+ const target=document.getElementById('metrics');
+ try{
+  const result=await api('/analytics'), data=result.data||{};
+  const values=(items)=> (items||[]).map(x=>Number(x.value).toLocaleString(undefined,{maximumFractionDigits:2})+' '+x.currency).join(' · ')||'—';
+  const metrics=[
+   ['Total leads',String(data.total_leads??0)],
+   ['Win rate',data.win_rate_percent===null?'—':data.win_rate_percent+'%'],
+   ['Open pipeline',values(data.open_pipeline_value)],
+   ['Won value',values(data.won_value)],
+   ['Pending / overdue follow-ups',(data.pending_follow_ups??0)+' / '+(data.overdue_follow_ups??0)]
+  ];
+  target.replaceChildren();
+  for(const [label,value] of metrics){const card=el('article','metric');card.append(el('small','',label),el('strong','',value));target.append(card);}
+ }catch(error){target.replaceChildren(el('p','sub','Sales metrics are unavailable: '+error.message));}
+}
 async function load(){
  if(busy)return;busy=true;
  try{
@@ -140,7 +160,7 @@ async function load(){
 document.getElementById('tenant-select').addEventListener('change',e=>{location.href='?tenant_id='+encodeURIComponent(e.target.value);});
 let searchTimer;
 document.getElementById('search').addEventListener('input',e=>{clearTimeout(searchTimer);searchTerm=e.target.value.trim();searchTimer=setTimeout(load,250);});
-load();
+load();loadMetrics();
 })();
 </script>
 </body>
