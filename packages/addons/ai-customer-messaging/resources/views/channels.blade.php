@@ -219,9 +219,9 @@
                 const snippet='// Publish the exact token at '+result.website_verification.file_path+' on your website.\n// Then run this from a browser opened on an allowed origin:\nfetch('+JSON.stringify(verifyUrl)+',{mode:"no-cors"});\n// Reload this admin page after the request.';
                 setVerification('Website ownership proof','Publish this one-time token as the file contents, then run the snippet from the allowed website origin.',result.website_verification.token+'\n\n'+snippet);
             }else if(value==='messenger'||value==='instagram'||value==='whatsapp'){
-                setVerification('Meta webhook setup','Add this callback URL and the exact verify token in the Meta developer console. A successful GET handshake records verification; then enable the channel.',location.origin+'/api/ai-messaging/channels/'+result.data.id+'/provider-webhook');
+                setVerification('Meta webhook setup','Add this callback URL and the exact verify token in the Meta developer console. A successful GET handshake records verification; then enable the channel.',location.origin+'/api/ai-messaging/channels/'+result.data.id+'/provider-webhook'+'\\nWebhook verify token: '+payload.credentials.webhook_verify_token);
             }else if(value==='telegram'){
-                setVerification('Telegram setup','Verify the bot first, then register this webhook URL using Telegram setWebhook and the configured secret token.',location.origin+'/api/ai-messaging/channels/'+result.data.id+'/provider-webhook');
+                setVerification('Telegram setup','Verify the bot first, then register this webhook URL using Telegram setWebhook and the configured secret token.',location.origin+'/api/ai-messaging/channels/'+result.data.id+'/provider-webhook'+'\\nSecret token: '+payload.credentials.telegram_webhook_secret);
             }
             event.target.reset();updateFields();await loadChannels();
         }catch(error){showNotice(error.message);}
