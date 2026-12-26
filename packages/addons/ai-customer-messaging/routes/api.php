@@ -14,6 +14,7 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
         ->name('webhooks.inbound');
 
     Route::prefix('widget/{channel}')->whereNumber('channel')->middleware('throttle:30,1')->name('widget.')->group(function (): void {
+        Route::options('/{any?}', [WebsiteWidgetController::class, 'preflight'])->where('any', '.*')->name('preflight');
         Route::get('/bootstrap', [WebsiteWidgetController::class, 'bootstrap'])->name('bootstrap');
         Route::post('/messages', [WebsiteWidgetController::class, 'send'])->name('messages.send');
         Route::get('/messages', [WebsiteWidgetController::class, 'messages'])->name('messages.index');
