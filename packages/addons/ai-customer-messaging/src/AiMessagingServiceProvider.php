@@ -41,6 +41,7 @@ final class AiMessagingServiceProvider extends ServiceProvider
         $this->loadMigrationsFrom(__DIR__.'/../database/migrations');
         $this->loadRoutesFrom(__DIR__.'/../routes/api.php');
         $this->publishes([__DIR__.'/../config/ai-messaging.php' => config_path('ai-messaging.php')], 'ai-messaging-config');
+        $this->publishes([__DIR__.'/../resources/widget/ai-messaging-widget.js' => public_path('vendor/ai-messaging/ai-messaging-widget.js')], 'ai-messaging-widget');
         $this->app['config']->set('ai-messaging.channel_adapters', array_merge(
             (array) config('ai-messaging.channel_adapters', []),
             [
