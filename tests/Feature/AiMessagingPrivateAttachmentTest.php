@@ -65,7 +65,7 @@ final class AiMessagingPrivateAttachmentTest extends TestCase
     {
         [$user, $tenant, $conversation] = $this->workspaceWithPermission('ai-messaging.inbox.view');
 
-        $this->withoutMiddleware(Authenticate::class)->actingAs($user)
+        $this->actingAs($user)
             ->withHeader('X-Tenant-ID', (string) $tenant->id)
             ->post('/api/ai-messaging/inbox/conversations/'.$conversation.'/attachments', [
                 'file' => UploadedFile::fake()->create('brief.pdf', 80, 'application/pdf'),
