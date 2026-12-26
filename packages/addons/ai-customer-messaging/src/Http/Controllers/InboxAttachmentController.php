@@ -25,7 +25,7 @@ final class InboxAttachmentController
         $tenantId = $this->tenantId($request);
         $this->authorize($request, 'ai-messaging.inbox.reply');
         $data = $request->validate([
-            'file' => ['required', 'file', 'max:10240', 'mimes:pdf,jpg,jpeg,png,webp,txt,csv,docx,xlsx'],
+            'file' => ['required', 'file', 'max:'.(int) config('ai-messaging.attachments.max_kilobytes', 10240), 'mimes:pdf,jpg,jpeg,png,webp,txt,csv,docx,xlsx'],
             'caption' => ['nullable', 'string', 'max:1000'],
         ]);
 
@@ -45,7 +45,7 @@ final class InboxAttachmentController
 
         $disk = Storage::build([
             'driver' => 'local',
-            'root' => storage_path('app/private/ai-messaging'),
+            'root' => (string) config('ai-messaging.attachments.root', storage_path('app/private/ai-messaging')),
             'visibility' => 'private',
             'throw' => true,
         ]);
