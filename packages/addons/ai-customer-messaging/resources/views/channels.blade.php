@@ -93,7 +93,7 @@
 <script>
 (() => {
     const tenantId = @json($selectedTenantId);
-    const headers = {'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId)};
+    const headers = {'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId),'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content};
     const notice = document.getElementById('notice');
     const provider = document.getElementById('provider');
     const channels = document.getElementById('channels');
