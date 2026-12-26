@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Illuminate\\Support\\Facades\\Route;
-use Universal\\AiMessaging\\Http\\Controllers\\InboxController;
-use Universal\\AiMessaging\\Http\\Controllers\\InboundWebhookController;
+use Illuminate\Support\Facades\Route;
+use Universal\AiMessaging\Http\Controllers\InboxController;
+use Universal\AiMessaging\Http\Controllers\InboundWebhookController;
 
 Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): void {
     Route::post('/channels/{channel}/inbound', InboundWebhookController::class)
