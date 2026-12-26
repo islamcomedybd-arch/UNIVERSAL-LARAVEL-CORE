@@ -33,7 +33,7 @@
         .message.inbound{align-self:flex-start;background:#f0f5f7}.message.outbound{align-self:flex-end;background:#e8f5f2;border-color:#cce5dc}
         .message small{display:block;color:var(--muted);font-size:11px;margin-top:6px}
         .composer{border-top:1px solid var(--line);padding:14px;display:flex;gap:10px}.composer textarea{flex:1;min-height:48px;max-height:130px;resize:vertical;border:1px solid var(--line);border-radius:9px;padding:11px;font:inherit}
-        .composer button{border:0;background:var(--brand);color:white;border-radius:9px;padding:0 18px;font-weight:650;cursor:pointer}.composer button:disabled{opacity:.45;cursor:not-allowed}
+        .composer button{border:0;background:var(--brand);color:white;border-radius:9px;padding:0 18px;font-weight:650;cursor:pointer}.composer button:disabled{opacity:.45;cursor:not-allowed}.template-fields{display:grid;grid-template-columns:1fr 100px;gap:7px;align-items:start;min-width:210px}.template-fields input,.template-fields textarea{width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font:inherit}.template-fields textarea{grid-column:1/-1}
         .empty{padding:28px;color:var(--muted);text-align:center}.notice{margin:0 0 12px;padding:10px 12px;border-radius:9px;background:#fff4df;color:#735116;display:none}
         @media(max-width:800px){main{padding:0 10px;margin:12px auto}.layout{grid-template-columns:1fr}.sidebar{border-right:0;border-bottom:1px solid var(--line)}#conversation-list{max-height:300px}.detail{min-height:520px}#messages{max-height:420px}.message{max-width:90%}header{padding:0 14px}}
     </style>
@@ -75,6 +75,12 @@
             <div id="messages"><p class="empty">Choose a customer conversation to view the message history.</p></div>
             <form id="composer" class="composer">
                 <textarea id="reply" maxlength="4000" placeholder="Write a reply…" aria-label="Reply message" disabled></textarea>
+                <details id="template-fields" class="template-fields" hidden>
+                    <summary style="grid-column:1/-1;cursor:pointer">WhatsApp approved template</summary>
+                    <input id="template-name" maxlength="512" placeholder="Template name" aria-label="WhatsApp template name">
+                    <input id="template-language" maxlength="20" value="en_US" placeholder="en_US" aria-label="Template language">
+                    <textarea id="template-components" rows="3" placeholder="Optional template components JSON, e.g. []" aria-label="Template components JSON"></textarea>
+                </details>
                 <button id="send" type="submit" disabled>Send</button>
             </form>
         </section>
@@ -146,6 +152,7 @@
         const record = result.data;
         document.getElementById('customer-title').textContent = record.customer_name || record.external_contact_id;
         document.getElementById('customer-subtitle').textContent = record.channel_label || record.external_contact_id;
+        document.getElementById('template-fields').hidden = record.channel_provider !== 'whatsapp';
         messages.replaceChildren();
         const rows = (result.messages || []).slice().reverse();
         if (rows.length === 0) {
@@ -213,7 +220,20 @@
         if (!selectedId || !message || !canReply) return;
         send.disabled = true;
         try {
-            await request(api + '/conversations/' + selectedId + '/messages', {method:'POST', body:JSON.stringify({message})});
+            const payload = {message};
+            const templateName = document.getElementById('template-name').value.trim();
+            if (templateName && !document.getElementById('template-fields').hidden) {
+                let components;
+                try { components = JSON.parse(document.getElementById('template-components').value || '[]'); }
+                catch (error) { showNotice('Template components must be valid JSON.'); send.disabled = false; return; }
+                if (!Array.isArray(components)) { showNotice('Template components must be a JSON array.'); send.disabled = false; return; }
+                payload.template = {
+                    name: templateName,
+                    language: document.getElementById('template-language').value.trim() || 'en_US',
+                    components
+                };
+            }
+            await request(api + '/conversations/' + selectedId + '/messages', {method:'POST', body:JSON.stringify(payload)});
             reply.value = ''; await refresh();
         } catch (error) { showNotice(error.message); }
         finally { send.disabled = reply.disabled; }

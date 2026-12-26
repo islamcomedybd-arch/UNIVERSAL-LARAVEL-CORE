@@ -80,8 +80,15 @@ final class InboxController
     {
         $tenantId = $this->tenantId();
         $this->authorize($request, 'ai-messaging.inbox.view');
-        $record = DB::table('ai_messaging_conversations')
-            ->where('tenant_id', $tenantId)->where('id', $conversation)->first();
+        $record = DB::table('ai_messaging_conversations as conversations')
+            ->join('ai_messaging_channels as channels', function ($join): void {
+                $join->on('channels.id', '=', 'conversations.channel_id')
+                    ->on('channels.tenant_id', '=', 'conversations.tenant_id');
+            })
+            ->where('conversations.tenant_id', $tenantId)
+            ->where('conversations.id', $conversation)
+            ->select('conversations.*', 'channels.provider as channel_provider')
+            ->first();
 
         abort_if($record === null, 404);
 

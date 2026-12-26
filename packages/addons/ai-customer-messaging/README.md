@@ -126,3 +126,6 @@ The add-on includes a responsive, accessible browser inbox at `/admin/ai-messagi
 ## Browser channel settings
 
 Tenant administrators with `ai-messaging.channels.manage` can open `/admin/ai-messaging/channels` to configure Messenger, Instagram, WhatsApp Cloud API, Telegram and Website Chat connections. The screen submits credentials to the protected channel API, lists only non-secret connection state, supports Telegram verification and explicit enable/disable actions, and displays Meta webhook and Website ownership-proof instructions. Secrets are never prefilled or displayed after saving. The page is credential-based setup; it does not implement Meta OAuth consent, provider app review or automatic Telegram `setWebhook` registration.
+
+
+The browser inbox shows an optional approved-template panel for WhatsApp conversations. Staff can enter the approved template name, language and optional components JSON; the message field is retained as the internal message record. If the 24-hour window has expired, the adapter sends the approved template rather than free-form text. Other providers do not display or accept the WhatsApp template panel.
