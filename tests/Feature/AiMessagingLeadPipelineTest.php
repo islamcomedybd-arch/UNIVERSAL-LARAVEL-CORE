@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -32,8 +31,7 @@ final class AiMessagingLeadPipelineTest extends TestCase
     {
         [$user, $tenant, $conversation] = $this->workspaceWithPermission('ai-messaging.leads.manage');
 
-        $this->withoutMiddleware(Authenticate::class)
-            ->actingAs($user)
+        $this->actingAs($user)
             ->withHeader('X-Tenant-ID', (string) $tenant->id)
             ->patch('/api/ai-messaging/inbox/conversations/'.$conversation.'/lead', [
                 'stage' => 'won',
