@@ -136,3 +136,10 @@ The browser inbox shows an optional approved-template panel for WhatsApp convers
 The inbox supports internal-only file attachments for staff collaboration. Uploads are tenant- and conversation-scoped, require `ai-messaging.inbox.reply`, and are written beneath a configurable private storage root (default `storage/app/private/ai-messaging`). Downloads require an authenticated active tenant member with `ai-messaging.inbox.view`; there are no public file URLs. The default allowlist is PDF, JPEG, PNG, WebP, TXT, CSV, DOCX and XLSX, with a 10 MB limit. MIME is checked server-side, filenames are replaced with random UUID names, SHA-256 is recorded, and download responses use `nosniff`, private no-store caching and a restrictive content security policy.
 
 **Important boundary:** these files are private internal inbox timeline attachments. This endpoint does not deliver them to Messenger, Instagram, WhatsApp, Telegram or website visitors. Provider-native media ingestion and outbound media delivery require separate adapters and provider policy handling.
+
+
+## Realtime inbox events
+
+The add-on broadcasts message and internal-attachment timeline changes on private channels named `tenants.{tenantId}.ai-messaging.{conversationId}`. Channel authorization verifies an active tenant membership, active tenant, the `ai-messaging.inbox.view` permission and that the conversation belongs to that tenant. Event payloads contain only tenant, conversation and message IDs plus a change type; clients reload the tenant-scoped inbox API to obtain message data.
+
+Inbound customer messages, AI replies, human replies and internal attachment uploads emit realtime updates. The browser inbox subscribes through the host application's Laravel Echo instance when present. It falls back to periodic refresh when Echo is not loaded. The host application must configure a supported Laravel broadcasting driver (for example Reverb or Pusher-compatible) and load Laravel Echo in its admin layout. The add-on does not provision a websocket server or broadcasting credentials.
