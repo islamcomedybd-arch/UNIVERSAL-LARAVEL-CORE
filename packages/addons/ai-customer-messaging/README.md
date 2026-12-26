@@ -154,3 +154,5 @@ The add-on provides a tenant-scoped lead pipeline at `/admin/ai-messaging/leads`
 The pipeline records operational sales stages and manually entered estimated values. It is not a full CRM forecast: it does not infer revenue, guarantee a conversion, or automatically mark a lead won from payment/order data.
 
 Users with `ai-messaging.analytics.view` also see tenant-scoped lead totals, win rate, open pipeline value grouped by currency, won value grouped by currency, and pending/overdue follow-up counts. Values in different currencies are never combined into one misleading total.
+
+Admin channel, inbox, attachment and lead endpoints use the host application's Laravel session authentication, active tenant middleware and CSRF protection. The add-on does not issue personal access tokens or promise stateless bearer-token access; a host that needs external/mobile API clients must separately configure its supported token-authentication layer.
