@@ -129,7 +129,7 @@ final class ProviderWebhookController
             foreach ((array) ($entry['changes'] ?? []) as $change) {
                 $value = $change['value'] ?? [];
                 $phoneId = (string) ($value['metadata']['phone_number_id'] ?? '');
-                if (isset($credentials['phone_number_id']) && $phoneId !== '' && ! hash_equals((string) $credentials['phone_number_id'], $phoneId)) {
+                if (isset($credentials['phone_number_id']) && ! hash_equals((string) $credentials['phone_number_id'], $phoneId)) {
                     continue;
                 }
                 $names = [];
@@ -171,7 +171,7 @@ final class ProviderWebhookController
                 $expectedAccount = (string) ($provider === 'instagram'
                     ? ($credentials['instagram_business_account_id'] ?? '')
                     : ($credentials['page_id'] ?? ''));
-                if ($expectedAccount !== '' && $recipient !== '' && ! hash_equals($expectedAccount, $recipient)) {
+                if ($expectedAccount !== '' && ! hash_equals($expectedAccount, $recipient)) {
                     continue;
                 }
                 $contact = (string) ($event['sender']['id'] ?? '');
@@ -205,11 +205,15 @@ final class ProviderWebhookController
 
         $count = 0;
         foreach ((array) ($payload['entry'] ?? []) as $entry) {
-            $events = $provider === 'whatsapp'
-                ? array_merge(...array_map(static fn ($change): array => (array) ($change['value']['messages'] ?? []), (array) ($entry['changes'] ?? [])))
-                : (array) ($entry['messaging'] ?? []);
-            $count += count($events);
+            if ($provider === 'whatsapp') {
+                foreach ((array) ($entry['changes'] ?? []) as $change) {
+                    $count += count((array) ($change['value']['messages'] ?? []));
+                }
+            } else {
+                $count += count((array) ($entry['messaging'] ?? []));
+            }
         }
+
         return $count;
     }
-}
+}}
