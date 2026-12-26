@@ -93,7 +93,7 @@ final class ProviderWebhookController
     private function credentials(object $record): array
     {
         try {
-            $credentials = json_decode(Crypt::decryptString($record->credentials_ciphertext), true, 512, JSON_THROW_ON_ERROR);
+            $credentials = json_decode(Crypt::decrypt($record->credentials_ciphertext), true, 512, JSON_THROW_ON_ERROR);
         } catch (Throwable) {
             abort(401, 'Provider credentials are unavailable.');
         }
