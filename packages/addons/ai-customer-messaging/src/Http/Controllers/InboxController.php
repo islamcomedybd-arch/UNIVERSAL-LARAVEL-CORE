@@ -95,10 +95,26 @@ final class InboxController
         $messages = DB::table('ai_messaging_messages')
             ->where('tenant_id', $tenantId)->where('conversation_id', $conversation)
             ->orderByDesc('id')->paginate(50);
+        $messageRows = $messages->items();
+        $attachmentRows = DB::table('ai_messaging_attachments')
+            ->where('tenant_id', $tenantId)
+            ->whereIn('message_id', collect($messageRows)->pluck('id')->all())
+            ->get(['id', 'message_id', 'original_name', 'mime_type', 'size_bytes']);
+        $attachmentsByMessage = $attachmentRows->groupBy('message_id');
+        foreach ($messageRows as $messageRow) {
+            $messageRow->attachments = ($attachmentsByMessage->get($messageRow->id) ?? collect())
+                ->map(fn ($attachment): array => [
+                    'id' => (int) $attachment->id,
+                    'name' => $attachment->original_name,
+                    'mime_type' => $attachment->mime_type,
+                    'size_bytes' => (int) $attachment->size_bytes,
+                    'download_url' => route('ai-messaging.inbox.attachments.download', ['attachment' => $attachment->id]),
+                ])->values();
+        }
 
         return response()->json([
             'data' => $record,
-            'messages' => $messages->items(),
+            'messages' => $messageRows,
             'meta' => [
                 'current_page' => $messages->currentPage(),
                 'last_page' => $messages->lastPage(),

@@ -129,3 +129,10 @@ Tenant administrators with `ai-messaging.channels.manage` can open `/admin/ai-me
 
 
 The browser inbox shows an optional approved-template panel for WhatsApp conversations. Staff can enter the approved template name, language and optional components JSON; the message field is retained as the internal message record. If the 24-hour window has expired, the adapter sends the approved template rather than free-form text. Other providers do not display or accept the WhatsApp template panel.
+
+
+## Private inbox attachments
+
+The inbox supports internal-only file attachments for staff collaboration. Uploads are tenant- and conversation-scoped, require `ai-messaging.inbox.reply`, and are written beneath a configurable private storage root (default `storage/app/private/ai-messaging`). Downloads require an authenticated active tenant member with `ai-messaging.inbox.view`; there are no public file URLs. The default allowlist is PDF, JPEG, PNG, WebP, TXT, CSV, DOCX and XLSX, with a 10 MB limit. MIME is checked server-side, filenames are replaced with random UUID names, SHA-256 is recorded, and download responses use `nosniff`, private no-store caching and a restrictive content security policy.
+
+**Important boundary:** these files are private internal inbox timeline attachments. This endpoint does not deliver them to Messenger, Instagram, WhatsApp, Telegram or website visitors. Provider-native media ingestion and outbound media delivery require separate adapters and provider policy handling.

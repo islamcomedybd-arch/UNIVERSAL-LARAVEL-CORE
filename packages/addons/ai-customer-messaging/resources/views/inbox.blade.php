@@ -81,8 +81,11 @@
                     <input id="template-language" maxlength="20" value="en_US" placeholder="en_US" aria-label="Template language">
                     <textarea id="template-components" rows="3" placeholder="Optional template components JSON, e.g. []" aria-label="Template components JSON"></textarea>
                 </details>
+                <label class="action" for="attachment-file" title="Add a private internal file">Attach file</label>
+                <input id="attachment-file" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,.csv,.docx,.xlsx" hidden>
                 <button id="send" type="submit" disabled>Send</button>
             </form>
+            <p id="attachment-note" class="hint" style="padding:0 14px 12px;margin:0">Attachments are private internal inbox files; they are not sent to customers.</p>
         </section>
     </section>
 </main>
@@ -105,7 +108,7 @@
     let searchTerm = '';
     let busy = false;
 
-    const headers = {'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId)};
+    const headers = {'Accept':'application/json','Content-Type':'application/json','X-Tenant-ID':String(tenantId),'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content};
     const showNotice = (text) => { notice.textContent = text; notice.style.display = text ? 'block' : 'none'; };
     const request = async (url, options = {}) => {
         const response = await fetch(url, {credentials:'same-origin', ...options, headers:{...headers, ...(options.headers || {})}});
@@ -163,7 +166,15 @@
             bubble.className = 'message ' + (row.direction === 'inbound' ? 'inbound' : 'outbound');
             const body = document.createElement('div'); body.textContent = row.body || '[' + row.message_type + ']';
             const meta = document.createElement('small'); meta.textContent = (row.direction === 'inbound' ? 'Customer' : 'Business') + ' · ' + time(row.created_at) + (row.delivery_status ? ' · ' + row.delivery_status : '');
-            bubble.append(body, meta); messages.append(bubble);
+            bubble.append(body, meta);
+            for (const attachment of (row.attachments || [])) {
+                const link = document.createElement('a');
+                link.href = attachment.download_url;
+                link.textContent = '📎 ' + attachment.name + ' (' + Math.ceil(attachment.size_bytes / 1024) + ' KB)';
+                link.target = '_blank'; link.rel = 'noopener'; link.style.display = 'block'; link.style.marginTop = '7px';
+                bubble.append(link);
+            }
+            messages.append(bubble);
         }
         messages.scrollTop = messages.scrollHeight;
         actions.replaceChildren();
@@ -214,6 +225,25 @@
         clearTimeout(searchTimer); searchTerm = event.target.value.trim();
         searchTimer = setTimeout(() => { selectedId = null; refresh(); }, 250);
     });
+    document.getElementById('attachment-file').addEventListener('change', async (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file || !selectedId) return;
+        const form = new FormData();
+        form.append('file', file);
+        try {
+            const response = await fetch(api + '/conversations/' + selectedId + '/attachments', {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Accept':'application/json','X-Tenant-ID':String(tenantId),'X-CSRF-TOKEN':document.querySelector('meta[name="csrf-token"]').content},
+                body: form
+            });
+            const payload = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(payload.message || 'Attachment upload failed.');
+            showNotice(payload.notice || 'Private attachment saved.', true);
+            await refresh();
+        } catch (error) { showNotice(error.message); }
+        finally { event.target.value = ''; }
+    });
+
     document.getElementById('composer').addEventListener('submit', async (event) => {
         event.preventDefault();
         const message = reply.value.trim();
