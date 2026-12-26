@@ -145,3 +145,14 @@ The add-on broadcasts message and internal-attachment timeline changes on privat
 Inbound customer messages, AI replies, human replies and internal attachment uploads emit realtime updates. The browser inbox subscribes through the host application's Laravel Echo instance when present. It falls back to periodic refresh when Echo is not loaded. The host application must configure a supported Laravel broadcasting driver (for example Reverb or Pusher-compatible) and load Laravel Echo in its admin layout. The add-on does not provision a websocket server or broadcasting credentials.
 
 For production, configure the host's broadcaster and authorization endpoint in the same session/auth context as the admin panel. The browser subscription uses the tenant ID selected by the inbox page and the selected conversation ID; it never subscribes to a tenant-wide wildcard channel.
+
+
+## Lead pipeline and sales activity
+
+The add-on provides a tenant-scoped lead pipeline at `/admin/ai-messaging/leads` with stages `new`, `qualified`, `proposal`, `negotiation`, `nurture`, `won` and `lost`. Authorized staff can track estimated value and ISO currency, source, internal notes and stage/value history. Lead list, updates and activity history are exposed through the authenticated inbox API. Permissions are split between `ai-messaging.leads.view` and `ai-messaging.leads.manage`; all reads and writes are scoped to the active tenant and the activity log is retained with the conversation.
+
+The pipeline records operational sales stages and manually entered estimated values. It is not a full CRM forecast: it does not infer revenue, guarantee a conversion, or automatically mark a lead won from payment/order data.
+
+Users with `ai-messaging.analytics.view` also see tenant-scoped lead totals, win rate, open pipeline value grouped by currency, won value grouped by currency, and pending/overdue follow-up counts. Values in different currencies are never combined into one misleading total.
+
+Admin channel, inbox, attachment and lead endpoints use the host application's Laravel session authentication, active tenant middleware and CSRF protection. The add-on does not issue personal access tokens or promise stateless bearer-token access; a host that needs external/mobile API clients must separately configure its supported token-authentication layer.

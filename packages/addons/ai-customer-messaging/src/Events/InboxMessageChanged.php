@@ -12,7 +12,7 @@ final class InboxMessageChanged implements ShouldBroadcastNow
     public function __construct(
         public readonly int $tenantId,
         public readonly int $conversationId,
-        public readonly int $messageId,
+        public readonly ?int $messageId,
         public readonly string $change = 'message.created',
     ) {}
 

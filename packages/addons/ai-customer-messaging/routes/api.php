@@ -9,6 +9,7 @@ use Universal\AiMessaging\Http\Controllers\InboundWebhookController;
 use Universal\AiMessaging\Http\Controllers\WebsiteWidgetController;
 use Universal\AiMessaging\Http\Controllers\ProviderWebhookController;
 use Universal\AiMessaging\Http\Controllers\InboxAttachmentController;
+use Universal\AiMessaging\Http\Controllers\LeadManagementController;
 
 Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): void {
     Route::get('/channels/{channel}/provider-webhook', [ProviderWebhookController::class, 'verify'])
@@ -48,5 +49,10 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
         Route::post('/conversations/{conversation}/messages', [InboxController::class, 'reply'])->whereNumber('conversation')->name('conversations.reply');
         Route::post('/conversations/{conversation}/attachments', [InboxAttachmentController::class, 'store'])->whereNumber('conversation')->name('conversations.attachments.store');
         Route::get('/attachments/{attachment}/download', [InboxAttachmentController::class, 'download'])->whereNumber('attachment')->name('attachments.download');
+        Route::get('/leads', [LeadManagementController::class, 'index'])->name('leads.index');
+        Route::get('/analytics', [LeadManagementController::class, 'analytics'])->name('analytics.index');
+        Route::patch('/conversations/{conversation}/lead', [LeadManagementController::class, 'update'])->whereNumber('conversation')->name('leads.update');
+        Route::get('/conversations/{conversation}/lead-activities', [LeadManagementController::class, 'activities'])->whereNumber('conversation')->name('leads.activities');
+        Route::post('/conversations/{conversation}/lead-notes', [LeadManagementController::class, 'addNote'])->whereNumber('conversation')->name('leads.notes.store');
     });
 });
