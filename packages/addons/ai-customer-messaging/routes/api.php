@@ -32,7 +32,7 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
     Route::get('/widget/{channel}/messages', [WebsiteWidgetController::class, 'messages'])
         ->whereNumber('channel')->middleware('throttle:30,1')->name('widget.messages.index');
 
-    Route::middleware(['auth:sanctum', 'core.tenant', 'throttle:60,1'])->prefix('channels')->name('channels.')->group(function (): void {
+    Route::middleware(['web', 'auth', 'core.tenant', 'throttle:60,1'])->prefix('channels')->name('channels.')->group(function (): void {
         Route::get('/', [ChannelManagementController::class, 'index'])->name('index');
         Route::post('/', [ChannelManagementController::class, 'store'])->name('store');
         Route::post('/{channel}/verify-telegram', [ChannelManagementController::class, 'verifyTelegram'])->whereNumber('channel')->name('verify-telegram');
@@ -40,7 +40,7 @@ Route::prefix('api/ai-messaging')->name('ai-messaging.')->group(function (): voi
         Route::post('/{channel}/disable', [ChannelManagementController::class, 'disable'])->whereNumber('channel')->name('disable');
     });
 
-    Route::middleware(['auth:sanctum', 'core.tenant', 'throttle:120,1'])->prefix('inbox')->name('inbox.')->group(function (): void {
+    Route::middleware(['web', 'auth', 'core.tenant', 'throttle:120,1'])->prefix('inbox')->name('inbox.')->group(function (): void {
         Route::get('/conversations', [InboxController::class, 'index'])->name('conversations.index');
         Route::get('/conversations/{conversation}', [InboxController::class, 'show'])->whereNumber('conversation')->name('conversations.show');
         Route::post('/conversations/{conversation}/assignment', [InboxController::class, 'assign'])->whereNumber('conversation')->name('conversations.assign');
