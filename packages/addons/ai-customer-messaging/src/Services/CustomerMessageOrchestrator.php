@@ -195,7 +195,13 @@ final class CustomerMessageOrchestrator
             $adapter = $this->channels->get($channel->provider);
             $credentials = json_decode(decrypt($channel->credentials_ciphertext), true, 512, JSON_THROW_ON_ERROR);
             $settings = json_decode($channel->settings ?? '[]', true) ?: [];
-            $providerMessageId = $adapter->send($incoming->contactId, new OutboundMessage($reply), $credentials, $settings);
+            $windowExpiresAt = $conversation->last_customer_message_at !== null
+                ? \\Illuminate\\Support\\Carbon::parse($conversation->last_customer_message_at)->addHours(24)->toIso8601String()
+                : null;
+            $providerMessageId = $adapter->send($incoming->contactId, new OutboundMessage($reply, [
+                'customer_service_window_expires_at' => $windowExpiresAt,
+                'source' => 'ai_automation',
+            ]), $credentials, $settings);
 
             DB::transaction(function () use ($incoming, $conversationId, $providerMessageId, $reply, $conversation, $channelSettings): void {
                 DB::table('ai_messaging_messages')->insert([
