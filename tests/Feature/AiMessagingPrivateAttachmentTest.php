@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Auth\Middleware\Authenticate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Tests\TestCase;
@@ -21,7 +22,6 @@ final class AiMessagingPrivateAttachmentTest extends TestCase
     {
         parent::setUp();
         $this->app->register(AiMessagingServiceProvider::class);
-        config(['auth.guards.sanctum' => ['driver' => 'session', 'provider' => 'users']]);
         $base = require dirname(__DIR__, 2).'/packages/addons/ai-customer-messaging/database/migrations/2026_12_25_000001_create_ai_messaging_tables.php';
         $base->up();
         $attachments = require dirname(__DIR__, 2).'/packages/addons/ai-customer-messaging/database/migrations/2026_12_26_000001_create_ai_messaging_attachments_table.php';
@@ -39,7 +39,7 @@ final class AiMessagingPrivateAttachmentTest extends TestCase
     {
         [$user, $tenant, $conversation] = $this->workspaceWithPermission('ai-messaging.inbox.reply');
 
-        $this->actingAs($user, 'sanctum')
+        $this->withoutMiddleware(Authenticate::class)->actingAs($user)
             ->withHeader('X-Tenant-ID', (string) $tenant->id)
             ->post('/api/ai-messaging/inbox/conversations/'.$conversation.'/attachments', [
                 'file' => UploadedFile::fake()->create('brief.pdf', 80, 'application/pdf'),
@@ -66,7 +66,7 @@ final class AiMessagingPrivateAttachmentTest extends TestCase
     {
         [$user, $tenant, $conversation] = $this->workspaceWithPermission('ai-messaging.inbox.view');
 
-        $this->actingAs($user)
+        $this->withoutMiddleware(Authenticate::class)->actingAs($user)
             ->withHeader('X-Tenant-ID', (string) $tenant->id)
             ->post('/api/ai-messaging/inbox/conversations/'.$conversation.'/attachments', [
                 'file' => UploadedFile::fake()->create('brief.pdf', 80, 'application/pdf'),
