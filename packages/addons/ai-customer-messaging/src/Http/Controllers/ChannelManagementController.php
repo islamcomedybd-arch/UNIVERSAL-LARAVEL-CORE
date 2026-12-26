@@ -105,7 +105,7 @@ final class ChannelManagementController
             $origins = array_values(array_unique($settings['allowed_origins'] ?? []));
             foreach ($origins as $origin) {
                 $parts = parse_url($origin);
-                if (! is_array($parts) || ! in_array($parts['scheme'] ?? '', ['https', 'http'], true)
+                if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || isset($parts['port'])
                     || empty($parts['host']) || isset($parts['user']) || isset($parts['pass'])
                     || isset($parts['query']) || isset($parts['fragment'])) {
                     throw ValidationException::withMessages(['settings.allowed_origins' => 'Each allowed origin must be an exact HTTP(S) origin without credentials, path, query or fragment.']);
