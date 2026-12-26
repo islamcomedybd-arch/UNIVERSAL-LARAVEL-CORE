@@ -21,6 +21,7 @@ final class AiMessagingPrivateAttachmentTest extends TestCase
     {
         parent::setUp();
         $this->app->register(AiMessagingServiceProvider::class);
+        config(['auth.guards.sanctum' => ['driver' => 'session', 'provider' => 'users']]);
         $base = require dirname(__DIR__, 2).'/packages/addons/ai-customer-messaging/database/migrations/2026_12_25_000001_create_ai_messaging_tables.php';
         $base->up();
         $attachments = require dirname(__DIR__, 2).'/packages/addons/ai-customer-messaging/database/migrations/2026_12_26_000001_create_ai_messaging_attachments_table.php';
