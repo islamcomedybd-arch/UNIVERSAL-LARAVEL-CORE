@@ -81,6 +81,11 @@ final class ChannelManagementController
             'settings.ai_enabled' => ['sometimes', 'boolean'],
             'settings.follow_up_enabled' => ['sometimes', 'boolean'],
             'settings.widget_enabled' => ['sometimes', 'boolean'],
+            'settings.whatsapp_follow_up_template' => ['sometimes', 'array'],
+            'settings.whatsapp_follow_up_template.name' => ['required_with:settings.whatsapp_follow_up_template', 'string', 'regex:/^[a-z0-9_]{1,512}$/'],
+            'settings.whatsapp_follow_up_template.language' => ['required_with:settings.whatsapp_follow_up_template', 'string', 'regex:/^[a-z]{2,3}(?:_[A-Z]{2})?$/'],
+            'settings.whatsapp_follow_up_template.components' => ['sometimes', 'array', 'max:10'],
+            'settings.whatsapp_follow_up_template.components.*' => ['array'],
             'settings.widget_public_key' => ['required_if:provider,website', 'nullable', 'string', 'min:32', 'max:128'],
             'settings.allowed_origins' => ['required_if:provider,website', 'array', 'min:1', 'max:20'],
             'settings.allowed_origins.*' => ['required', 'url', 'max:255'],
@@ -99,6 +104,9 @@ final class ChannelManagementController
         }
 
         $settings = $data['settings'] ?? [];
+        if (isset($settings['whatsapp_follow_up_template']) && $provider !== 'whatsapp') {
+            throw ValidationException::withMessages(['settings.whatsapp_follow_up_template' => 'WhatsApp templates can only be configured on a WhatsApp channel.']);
+        }
         if ($provider === 'website') {
             $origins = array_values(array_unique($settings['allowed_origins'] ?? []));
             foreach ($origins as $origin) {

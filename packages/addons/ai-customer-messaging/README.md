@@ -80,3 +80,29 @@ Authenticated tenant administrators with `ai-messaging.channels.manage` can mana
 Provider configuration payloads use `provider`, `label`, optional `external_account_id`, provider-specific `credentials`, and optional `settings`. For example, Telegram requires `credentials.bot_token` and `credentials.telegram_webhook_secret`; Meta channels require the relevant page/business/phone ID, access token, `app_secret`, and `webhook_verify_token`. Website Chat requires `settings.widget_public_key` (at least 32 characters) and exact HTTPS `settings.allowed_origins`. AI and follow-up automation default to off.
 
 This is a secure credential-based onboarding API, not a full OAuth consent flow or visual settings screen. Meta OAuth/app-review onboarding, credential rotation UI, live provider account testing beyond Telegram `getMe`, and a polished admin interface remain follow-up work. Configure Telegram's webhook URL through the Telegram Bot API/provider console after verifying the bot.
+
+
+## WhatsApp 24-hour customer-service window and templates
+
+The WhatsApp Cloud adapter enforces the customer-service window before sending free-form text. AI and human replies pass the server-recorded latest inbound timestamp; free-form messages are rejected when the 24-hour window is missing, invalid or expired. A caller cannot opt out of this check by selecting a different message source.
+
+Outside the window, send only an approved WhatsApp message template. Human inbox replies may include a `template` object with `name`, `language` and optional Meta template `components`; the template name and language are validated before the provider request. The text field remains required for the internal conversation record but is not sent as a free-form WhatsApp body when a template is selected.
+
+Automated WhatsApp follow-ups run outside the customer-service window and therefore require `settings.whatsapp_follow_up_template` on the channel, for example:
+
+```json
+{
+  "name": "customer_follow_up",
+  "language": "en_US",
+  "components": [
+    {
+      "type": "body",
+      "parameters": [
+        { "type": "text", "text": "Customer" }
+      ]
+    }
+  ]
+}
+```
+
+Only configure a template that has been approved in the WhatsApp Business Manager for the connected business/phone number. If no follow-up template is configured, the due follow-up is marked failed and no free-form message is sent. Template approval, locale availability and business-specific policy remain the operator's responsibility; live Meta sandbox verification is still required before production.

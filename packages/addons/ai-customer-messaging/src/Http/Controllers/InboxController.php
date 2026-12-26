@@ -54,7 +54,7 @@ final class InboxController
             $query->whereNull('conversations.assigned_user_id');
         }
         if (isset($filters['q'])) {
-            $term = '%'.addcslashes($filters['q'], '%_\\').'%';
+            $term = '%'.addcslashes($filters['q'], '%_\').'%';
             $query->where(function ($nested) use ($term): void {
                 $nested->where('conversations.customer_name', 'like', $term)
                     ->orWhere('conversations.customer_email', 'like', $term)
@@ -143,7 +143,12 @@ final class InboxController
 
     public function reply(int $conversation, Request $request, ChannelAdapterRegistry $adapters): JsonResponse
     {
-        $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:4000']]);
+        $data = $request->validate(['message' => ['required', 'string', 'min:1', 'max:4000'],
+            'template' => ['sometimes', 'array'],
+            'template.name' => ['required_with:template', 'string', 'regex:/^[a-z0-9_]{1,512}$/'],
+            'template.language' => ['required_with:template', 'string', 'regex:/^[a-z]{2,3}(?:_[A-Z]{2})?$/'],
+            'template.components' => ['sometimes', 'array', 'max:10'],
+            'template.components.*' => ['array']);
         $tenantId = $this->tenantId();
         $this->authorize($request, 'ai-messaging.inbox.reply');
         $record = DB::table('ai_messaging_conversations')
@@ -161,9 +166,17 @@ final class InboxController
         abort_if($credentials === [], 409, 'The channel has no configured credentials.');
 
         $settings = json_decode($channel->settings ?? '[]', true) ?: [];
+        abort_if(isset($data['template']) && $channel->provider !== 'whatsapp', 422, 'WhatsApp templates can only be sent through a WhatsApp channel.');
+        $windowExpiresAt = $record->last_customer_message_at !== null
+            ? \Illuminate\Support\Carbon::parse($record->last_customer_message_at)->addHours(24)->toIso8601String()
+            : null;
+        $metadata = ['source' => 'human_inbox', 'customer_service_window_expires_at' => $windowExpiresAt];
+        if (isset($data['template'])) {
+            $metadata['whatsapp_template'] = $data['template'];
+        }
         $providerMessageId = $adapters->get($channel->provider)->send(
             $record->external_contact_id,
-            new OutboundMessage(trim($data['message']), ['source' => 'human_inbox']),
+            new OutboundMessage(trim($data['message']), $metadata),
             $credentials,
             $settings,
         );

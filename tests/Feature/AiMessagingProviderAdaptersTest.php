@@ -62,7 +62,7 @@ final class AiMessagingProviderAdaptersTest extends TestCase
     {
         Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.1']]], 200)]);
 
-        $id = (new WhatsAppCloudAdapter())->send('8801700000000', new OutboundMessage('Price is 500 BDT'), [
+        $id = (new WhatsAppCloudAdapter())->send('8801700000000', new OutboundMessage('Price is 500 BDT', ['customer_service_window_expires_at' => now()->addHour()->toIso8601String()]), [
             'access_token' => 'test-token',
             'phone_number_id' => 'phone-1',
         ]);
@@ -73,6 +73,53 @@ final class AiMessagingProviderAdaptersTest extends TestCase
             && $request['messaging_product'] === 'whatsapp'
             && $request['to'] === '8801700000000'
             && $request['text']['body'] === 'Price is 500 BDT'
+        );
+    }
+
+    public function test_whatsapp_free_form_message_is_rejected_without_an_open_customer_service_window(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        (new WhatsAppCloudAdapter())->send('8801700000000', new OutboundMessage('Hello'), [
+            'access_token' => 'test-token',
+            'phone_number_id' => 'phone-1',
+        ]);
+    }
+
+    public function test_whatsapp_free_form_message_is_rejected_after_the_24_hour_window(): void
+    {
+        $this->expectException(\RuntimeException::class);
+        (new WhatsAppCloudAdapter())->send('8801700000000', new OutboundMessage('Hello', [
+            'customer_service_window_expires_at' => now()->subSecond()->toIso8601String(),
+        ]), [
+            'access_token' => 'test-token',
+            'phone_number_id' => 'phone-1',
+        ]);
+    }
+
+    public function test_whatsapp_can_send_an_approved_template_outside_the_customer_service_window(): void
+    {
+        Http::fake(['graph.facebook.com/*' => Http::response(['messages' => [['id' => 'wamid.template.1']]], 200)]);
+
+        $id = (new WhatsAppCloudAdapter())->send('8801700000000', new OutboundMessage('Template follow-up', [
+            'whatsapp_template' => [
+                'name' => 'order_update',
+                'language' => 'en_US',
+                'components' => [[
+                    'type' => 'body',
+                    'parameters' => [['type' => 'text', 'text' => 'Customer']],
+                ]],
+            ],
+        ]), [
+            'access_token' => 'test-token',
+            'phone_number_id' => 'phone-1',
+        ]);
+
+        self::assertSame('wamid.template.1', $id);
+        Http::assertSent(fn (Request $request): bool =>
+            $request['type'] === 'template'
+            && $request['template']['name'] === 'order_update'
+            && $request['template']['language']['code'] === 'en_US'
+            && $request['template']['components'][0]['parameters'][0]['text'] === 'Customer'
         );
     }
 
